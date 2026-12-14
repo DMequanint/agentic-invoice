@@ -11,3 +11,4 @@ out/
 /data/
 /apps/*/data/
 .DS_Store
+*.sarif
