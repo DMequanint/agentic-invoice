@@ -18,11 +18,11 @@ describe("S3ObjectStore against an S3 server", () => {
 
   beforeAll(async () => {
     dataDir = mkdtempSync(join(tmpdir(), "s3rver-"));
-    instance = new S3rver({ port: 0, silent: true, directory: dataDir });
+    instance = new S3rver({ address: "127.0.0.1", port: 0, silent: true, directory: dataDir });
     const info = await instance.run();
     client = new S3Client({
       region: "us-east-1",
-      endpoint: `http://127.0.0.1:${info.port}`,
+      endpoint: `http://${info.address}:${info.port}`,
       forcePathStyle: true,
       credentials: { accessKeyId: "S3RVER", secretAccessKey: "S3RVER" },
       requestChecksumCalculation: "WHEN_REQUIRED",
