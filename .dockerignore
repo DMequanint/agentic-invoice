@@ -1,0 +1,14 @@
+.git
+.github
+node_modules
+**/node_modules
+.next
+**/.next
+**/dist
+coverage
+data
+*.log
+.env
+.env.*
+!.env.example
+*.tsbuildinfo

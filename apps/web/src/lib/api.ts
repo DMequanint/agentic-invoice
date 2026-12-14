@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   AppError,
   ErrorCode,
+  appError,
   asUUID,
   badRequestError,
   localizeError,
@@ -14,8 +15,39 @@ import { logger, newCorrelationId } from "@invoice/infra";
 import { getServiceContext, type ServiceContext } from "@invoice/services";
 import { betterPrincipal } from "@/lib/auth";
 import { localeFromRequest } from "@/lib/i18n";
+import { FixedWindowRateLimiter, clientKey } from "@/lib/rate-limit";
+import { readJsonObject } from "@/lib/request-body";
+import { recordHttpRequest } from "@/lib/route-metrics";
 
 export const runtime = "nodejs";
+
+function positiveInteger(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+const rateLimitWindowMs = positiveInteger(process.env.RATE_LIMIT_WINDOW_MS, 60_000);
+const anonymousLimiter = new FixedWindowRateLimiter({
+  windowMs: rateLimitWindowMs,
+  max: positiveInteger(process.env.RATE_LIMIT_ANON_MAX, 300),
+});
+const principalLimiter = new FixedWindowRateLimiter({
+  windowMs: rateLimitWindowMs,
+  max: positiveInteger(process.env.RATE_LIMIT_MAX, 120),
+});
+
+function enforceRateLimit(limiter: FixedWindowRateLimiter, key: string, locale: Locale): void {
+  const decision = limiter.check(key);
+  if (decision.allowed) return;
+  throw appError(
+    ErrorCode.RATE_LIMITED,
+    429,
+    "error.rateLimited",
+    { retryAfterSeconds: decision.retryAfterSeconds },
+    { retryAfterSeconds: decision.retryAfterSeconds },
+    locale,
+  );
+}
 
 export interface RequestContext {
   principal: Principal;
@@ -57,19 +89,15 @@ export function expectedVersion(request: Request): number {
 }
 
 export async function jsonBody<T = Record<string, unknown>>(request: Request): Promise<T> {
-  try {
-    const value = (await request.json()) as T;
-    if (!value || typeof value !== "object" || Array.isArray(value)) {
-      throw new Error("invalid body");
-    }
-    return value;
-  } catch {
-    throw badRequestError("error.invalidJson", {}, {}, localeFromRequest(request));
-  }
+  return readJsonObject<T>(request, localeFromRequest(request));
+}
+
+function responseHeaders(correlationId: string): Record<string, string> {
+  return { "x-correlation-id": correlationId, "cache-control": "no-store" };
 }
 
 export function respond(correlationId: string, data: unknown, status = 200): NextResponse {
-  return NextResponse.json(data, { status, headers: { "x-correlation-id": correlationId } });
+  return NextResponse.json(data, { status, headers: responseHeaders(correlationId) });
 }
 
 export function failure(
@@ -78,6 +106,13 @@ export function failure(
   locale: Locale = "de",
 ): NextResponse {
   if (error instanceof AppError) {
+    const headers = responseHeaders(correlationId);
+    if (error.code === ErrorCode.RATE_LIMITED) {
+      const retryAfter = Number(error.details.retryAfterSeconds);
+      if (Number.isFinite(retryAfter) && retryAfter > 0) {
+        headers["retry-after"] = String(Math.ceil(retryAfter));
+      }
+    }
     return NextResponse.json(
       {
         error: {
@@ -87,7 +122,7 @@ export function failure(
           correlationId,
         },
       },
-      { status: error.status, headers: { "x-correlation-id": correlationId } },
+      { status: error.status, headers },
     );
   }
   logger.error("api.unhandled_error", {
@@ -102,7 +137,7 @@ export function failure(
         correlationId,
       },
     },
-    { status: 500, headers: { "x-correlation-id": correlationId } },
+    { status: 500, headers: responseHeaders(correlationId) },
   );
 }
 
@@ -111,13 +146,28 @@ export function route<T extends unknown[]>(
   status = 200,
 ) {
   return async (request: Request, ...args: T): Promise<NextResponse> => {
+    const started = performance.now();
     let context: RequestContext | undefined;
+    let response: NextResponse;
     try {
+      enforceRateLimit(anonymousLimiter, clientKey(request), localeFromRequest(request));
       context = await requestContext(request);
+      enforceRateLimit(
+        principalLimiter,
+        `${context.principal.tenantId}:${context.principal.userId}`,
+        context.locale,
+      );
       const result = await handler(context, request, ...args);
-      return respond(context.correlationId, result ?? null, status);
+      response = respond(context.correlationId, result ?? null, status);
     } catch (error) {
-      return failure(context?.correlationId ?? newCorrelationId(), error, context?.locale);
+      response = failure(context?.correlationId ?? newCorrelationId(), error, context?.locale);
     }
+    recordHttpRequest(
+      request.method,
+      new URL(request.url).pathname,
+      response.status,
+      performance.now() - started,
+    );
+    return response;
   };
 }

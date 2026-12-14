@@ -107,6 +107,9 @@ pnpm test
 pnpm typecheck
 ```
 
+Produktionsbetrieb (Container-Image, Compose, Health-/Metrics-Endpunkte, Backup/Restore
+und Incident-Runbook): siehe `docs/RUNBOOK.md`.
+
 Den ausgegebenen Wert als `BETTER_AUTH_SECRET` in `apps/web/.env.local` eintragen. Danach in der
 App registrieren und unter `/onboarding` eine Organisation anlegen oder aktivieren. Der Tenant
 wird aus der aktiven Better-Auth-Organisation abgeleitet (`organizationId` → stabile UUID), der

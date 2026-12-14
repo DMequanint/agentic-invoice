@@ -475,6 +475,74 @@ export interface DatabaseOptions {
   synchronous?: "FULL" | "NORMAL" | "OFF";
 }
 
+export const SCHEMA_VERSION = 1;
+
+interface SchemaMigration {
+  version: number;
+  description: string;
+  up: (handle: DatabaseSync) => void;
+}
+
+function hasColumn(handle: DatabaseSync, table: string, column: string): boolean {
+  const columns = handle.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  return columns.some((entry) => entry.name === column);
+}
+
+function ensureColumn(
+  handle: DatabaseSync,
+  table: string,
+  column: string,
+  migration: string,
+): void {
+  const columns = handle.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (columns.length > 0 && !columns.some((entry) => entry.name === column)) {
+    handle.exec(migration);
+  }
+}
+
+const MIGRATIONS: SchemaMigration[] = [
+  {
+    version: 1,
+    description: "baseline schema",
+    up: (handle) => {
+      handle.exec(SCHEMA);
+      if (!hasColumn(handle, "proposals", "created_by")) {
+        handle.exec("ALTER TABLE proposals ADD COLUMN created_by TEXT");
+      }
+      ensureColumn(
+        handle,
+        "supplier_change_cases",
+        "escalated",
+        "ALTER TABLE supplier_change_cases ADD COLUMN escalated INTEGER NOT NULL DEFAULT 0",
+      );
+      ensureColumn(
+        handle,
+        "supplier_verification_records",
+        "change_set_hash",
+        "ALTER TABLE supplier_verification_records ADD COLUMN change_set_hash TEXT NOT NULL DEFAULT ''",
+      );
+      ensureColumn(
+        handle,
+        "documents",
+        "subsidiary_id",
+        "ALTER TABLE documents ADD COLUMN subsidiary_id TEXT",
+      );
+      ensureColumn(
+        handle,
+        "cases",
+        "subsidiary_id",
+        "ALTER TABLE cases ADD COLUMN subsidiary_id TEXT",
+      );
+      ensureColumn(
+        handle,
+        "suppliers",
+        "subsidiary_id",
+        "ALTER TABLE suppliers ADD COLUMN subsidiary_id TEXT",
+      );
+    },
+  },
+];
+
 export class Database {
   readonly handle: DatabaseSync;
 
@@ -487,46 +555,32 @@ export class Database {
     if (options.synchronous) {
       this.handle.exec(`PRAGMA synchronous = ${options.synchronous}`);
     }
-    this.handle.exec(SCHEMA);
     this.migrate();
   }
 
-  private migrate(): void {
-    const proposals = this.handle.prepare("PRAGMA table_info(proposals)").all() as Array<{
-      name: string;
-    }>;
-    if (!proposals.some((column) => column.name === "created_by")) {
-      this.handle.exec("ALTER TABLE proposals ADD COLUMN created_by TEXT");
-    }
-    this.ensureColumn(
-      "supplier_change_cases",
-      "escalated",
-      "ALTER TABLE supplier_change_cases ADD COLUMN escalated INTEGER NOT NULL DEFAULT 0",
-    );
-    this.ensureColumn(
-      "supplier_verification_records",
-      "change_set_hash",
-      "ALTER TABLE supplier_verification_records ADD COLUMN change_set_hash TEXT NOT NULL DEFAULT ''",
-    );
-    this.ensureColumn(
-      "documents",
-      "subsidiary_id",
-      "ALTER TABLE documents ADD COLUMN subsidiary_id TEXT",
-    );
-    this.ensureColumn("cases", "subsidiary_id", "ALTER TABLE cases ADD COLUMN subsidiary_id TEXT");
-    this.ensureColumn(
-      "suppliers",
-      "subsidiary_id",
-      "ALTER TABLE suppliers ADD COLUMN subsidiary_id TEXT",
-    );
+  get schemaVersion(): number {
+    return this.readSchemaVersion();
   }
 
-  private ensureColumn(table: string, column: string, migration: string): void {
-    const columns = this.handle.prepare(`PRAGMA table_info(${table})`).all() as Array<{
-      name: string;
-    }>;
-    if (columns.length > 0 && !columns.some((entry) => entry.name === column)) {
-      this.handle.exec(migration);
+  private readSchemaVersion(): number {
+    const row = this.handle.prepare("PRAGMA user_version").get() as
+      { user_version?: number } | undefined;
+    return Number(row?.user_version ?? 0);
+  }
+
+  private migrate(): void {
+    const current = this.readSchemaVersion();
+    if (current > SCHEMA_VERSION) {
+      throw new Error(
+        `Database schema version ${current} is newer than the supported version ${SCHEMA_VERSION}`,
+      );
+    }
+    for (const migration of MIGRATIONS) {
+      if (migration.version <= current) continue;
+      this.transaction(() => {
+        migration.up(this.handle);
+        this.handle.exec(`PRAGMA user_version = ${migration.version}`);
+      });
     }
   }
 

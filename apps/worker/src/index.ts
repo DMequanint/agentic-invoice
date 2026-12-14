@@ -1,7 +1,6 @@
-import { logger } from "@invoice/infra";
+import { assertEnvironment, logger, metrics } from "@invoice/infra";
 import { createServiceContext, processNextJob } from "@invoice/services";
 
-const context = createServiceContext();
 const pollIntervalMs = Number(process.env.WORKER_POLL_INTERVAL_MS ?? 1000);
 const once = process.argv.includes("--once");
 
@@ -13,19 +12,28 @@ process.on("SIGINT", stop);
 process.on("SIGTERM", stop);
 
 async function main(): Promise<void> {
+  assertEnvironment();
+  const context = createServiceContext();
   logger.info("worker.started", { pollIntervalMs, once });
 
   do {
     try {
       const result = processNextJob(context);
       if (result.processed) {
+        metrics.increment("worker_jobs_processed_total", { status: result.status ?? "unknown" });
+        const counts = context.repos.jobs.countByStatus();
+        metrics.gauge("worker_queue_pending", counts.pending ?? 0);
         logger.info("job.processed", {
           jobId: result.jobId,
           documentId: result.documentId,
           caseId: result.caseId,
           status: result.status,
           error: result.error,
+          queuePending: counts.pending ?? 0,
+          queueDeadLetter: counts.dead_letter ?? 0,
         });
+      } else {
+        metrics.increment("worker_polls_empty_total");
       }
     } catch (error) {
       logger.error("worker.loop_failed", {

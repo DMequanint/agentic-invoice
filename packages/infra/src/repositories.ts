@@ -957,6 +957,13 @@ export class JobRepository {
       .all(tenantId);
     return many<Row>(rows).map((row) => this.map(row));
   }
+
+  countByStatus(): Record<string, number> {
+    const rows = this.db
+      .prepare("SELECT status, COUNT(*) AS count FROM jobs GROUP BY status")
+      .all() as Array<{ status: string; count: number }>;
+    return Object.fromEntries(rows.map((row) => [row.status, Number(row.count)]));
+  }
 }
 
 export class IdempotencyRepository {

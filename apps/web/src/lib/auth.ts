@@ -113,13 +113,51 @@ if (!sessionColumns.some((column) => column.name === "activeOrganizationId")) {
   authDatabase.exec("ALTER TABLE session ADD COLUMN activeOrganizationId TEXT");
 }
 
+const isProduction = process.env.NODE_ENV === "production";
+const developmentSecret = "local-development-secret-change-me-0123456789";
+const baseURL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+
+function trustedOrigins(): string[] {
+  const configured = (process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0);
+  return [...new Set([baseURL, ...configured])];
+}
+
 export const auth = betterAuth({
   appName: "Agentic Invoice",
-  secret: process.env.BETTER_AUTH_SECRET ?? "local-development-secret-change-me-0123456789",
-  baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+  secret: process.env.BETTER_AUTH_SECRET ?? (isProduction ? undefined : developmentSecret),
+  baseURL,
+  trustedOrigins: trustedOrigins(),
   database: authDatabase,
   emailAndPassword: {
     enabled: true,
+    minPasswordLength: 12,
+    maxPasswordLength: 128,
+  },
+  session: {
+    expiresIn: 60 * 60 * 24 * 7,
+    updateAge: 60 * 60 * 24,
+  },
+  rateLimit: {
+    enabled: isProduction,
+    window: 60,
+    max: 100,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 5 },
+      "/sign-up/email": { window: 60, max: 5 },
+    },
+  },
+  advanced: {
+    cookiePrefix: "agentic-invoice",
+    useSecureCookies: isProduction,
+    defaultCookieAttributes: {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isProduction,
+      path: "/",
+    },
   },
   plugins: [
     organization({
