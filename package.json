@@ -47,5 +47,6 @@
       "@prisma/config>effect": "^3.22.1",
       "@prisma/config>deepmerge-ts": "^8.0.0"
     }
-  }
+  },
+  "packageManager": "pnpm@10.15.0"
 }
