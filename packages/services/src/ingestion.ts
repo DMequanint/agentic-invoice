@@ -42,8 +42,16 @@ function assertSafeInput(data: Buffer, filename: string, mimeType: string, maxBy
     });
   }
   const name = filename.toLowerCase();
-  if (!name.endsWith(".xml") && !mimeType.includes("xml")) {
+  const isXml = name.endsWith(".xml") || mimeType.includes("xml");
+  const isPdf = name.endsWith(".pdf") || mimeType === "application/pdf";
+  if (!isXml && !isPdf) {
     throw appError(ErrorCode.UNSUPPORTED_MEDIA_TYPE, 415, "error.document.unsupportedMediaType");
+  }
+  if (isPdf) {
+    if (data.subarray(0, 5).toString("latin1") !== "%PDF-") {
+      throw badRequestError("error.document.invalidPdf");
+    }
+    return;
   }
   const text = data.toString("utf8");
   if (text.includes("\0")) {

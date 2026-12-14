@@ -90,6 +90,24 @@ describe("validateEnvironment", () => {
     ).toEqual([]);
   });
 
+  it("validates AI provider settings", () => {
+    expect(errorKeys({ ...productionEnv, AI_BASE_URL: "not-a-url", AI_MODEL: "m" })).toContain(
+      "AI_BASE_URL",
+    );
+    expect(errorKeys({ ...productionEnv, AI_BASE_URL: "https://llm.example.com" })).toContain(
+      "AI_MODEL",
+    );
+    expect(errorKeys({ ...productionEnv, AI_TIMEOUT_MS: "0" })).toContain("AI_TIMEOUT_MS");
+    expect(
+      errorKeys({
+        ...productionEnv,
+        AI_BASE_URL: "https://llm.example.com",
+        AI_MODEL: "m",
+        AI_TIMEOUT_MS: "15000",
+      }),
+    ).toEqual([]);
+  });
+
   it("requires Inngest keys when Inngest is enabled outside dev mode", () => {
     const env = {
       ...productionEnv,

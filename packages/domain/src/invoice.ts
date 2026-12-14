@@ -114,8 +114,8 @@ export const invoiceRecordJsonSchema = z.object({
       }),
     )
     .max(1000),
-  sourceMap: z.record(sourceLocationSchema),
-  originalValues: z.record(z.string()),
+  sourceMap: z.record(z.string(), sourceLocationSchema),
+  originalValues: z.record(z.string(), z.string()),
 });
 
 export type InvoiceRecordJson = z.infer<typeof invoiceRecordJsonSchema>;

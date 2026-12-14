@@ -14,7 +14,7 @@ maschinenlesbar.
 Enthalten:
 
 - Upload und sichere Ablage von Rechnungsdateien (Original bleibt unverändert, SHA-256-Hash)
-- Parsing von EN-16931-konformem UBL-XML (profilfähig erweiterbar)
+- Parsing von EN-16931-konformem UBL-XML (profilfähig erweiterbar) sowie PDFs mit eingebettetem strukturiertem XML (z. B. ZUGFeRD/Factur-X-Hybride); reine Scan-PDFs werden mit klarer Meldung abgelehnt
 - Deterministische Validierung mit stabilen Rule-IDs und Versionsnummer
 - Exakte Geldarithmetik über `BigInt`-Minderleinheiten (keine Floating-Point-Zahlen)
 - Duplicate-Erkennung und optionale Abgleich mit Bestelldaten

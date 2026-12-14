@@ -1,0 +1,56 @@
+groups:
+  - name: agentic-invoice
+    rules:
+      - alert: AgenticInvoiceServerErrors
+        expr: sum(rate(http_server_errors_total[5m])) > 0.1
+        for: 10m
+        labels:
+          severity: page
+        annotations:
+          summary: "More than 0.1 server errors per second over five minutes"
+          runbook: "docs/RUNBOOK.md#incident-procedures"
+
+      - alert: AgenticInvoiceQueueBacklog
+        expr: max(worker_queue_pending) > 50
+        for: 15m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Worker queue is backing up"
+          runbook: "docs/RUNBOOK.md#worker-is-not-processing"
+
+      - alert: AgenticInvoiceDeadLetter
+        expr: increase(worker_jobs_processed_total{status="dead_letter"}[30m]) > 0
+        for: 0m
+        labels:
+          severity: page
+        annotations:
+          summary: "A job moved to the dead-letter queue"
+          runbook: "docs/RUNBOOK.md#worker-is-not-processing"
+
+      - alert: AgenticInvoiceWorkerStale
+        expr: time() - max(worker_last_loop_timestamp_seconds) > 300
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "Worker has not completed a loop for five minutes"
+          runbook: "docs/RUNBOOK.md#worker-is-not-processing"
+
+      - alert: AgenticInvoiceRateLimitFlood
+        expr: sum(rate(http_requests_total{status="429"}[5m])) > 5
+        for: 10m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Sustained rate limiting; check for abuse or an undersized limit"
+          runbook: "docs/RUNBOOK.md#429-responses"
+
+      - alert: AgenticInvoiceSlowRequests
+        expr: max(http_request_duration_ms{quantile="0.95"}) > 2000
+        for: 10m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "p95 API latency above two seconds"
+          runbook: "docs/RUNBOOK.md#health-and-observability"

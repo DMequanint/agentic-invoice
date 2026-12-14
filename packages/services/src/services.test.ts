@@ -137,13 +137,38 @@ describe("service integration", () => {
     await expect(
       submitDocument(context, {
         principal,
-        filename: "rechnung.pdf",
-        mimeType: "application/pdf",
-        data: Buffer.from("%PDF-1.4 test"),
+        filename: "notizen.txt",
+        mimeType: "text/plain",
+        data: Buffer.from("keine Rechnung"),
         correlationId: `corr-${counter}`,
         idempotencyKey: `key-${counter}`,
       }),
     ).rejects.toThrow(AppError);
+  });
+
+  it("accepts PDFs for storage but rejects files without the PDF signature", async () => {
+    counter += 1;
+    await expect(
+      submitDocument(context, {
+        principal,
+        filename: "rechnung.pdf",
+        mimeType: "application/pdf",
+        data: Buffer.from("kein PDF"),
+        correlationId: `corr-${counter}`,
+        idempotencyKey: `key-${counter}`,
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+    counter += 1;
+    const submitted = await submitDocument(context, {
+      principal,
+      filename: "rechnung.pdf",
+      mimeType: "application/pdf",
+      data: Buffer.from("%PDF-1.4 ohne strukturierte Daten"),
+      correlationId: `corr-${counter}`,
+      idempotencyKey: `key-${counter}`,
+    });
+    expect(submitted.document.mimeType).toBe("application/pdf");
   });
 
   it("enforces optimistic concurrency on case updates", async () => {

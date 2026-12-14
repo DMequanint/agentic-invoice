@@ -109,6 +109,14 @@ export function validateEnvironment(env: Record<string, string | undefined>): En
     error("AUTH_EMAIL_WEBHOOK_TOKEN", "requires AUTH_EMAIL_WEBHOOK_URL");
   }
 
+  if (present(env.AI_BASE_URL)) {
+    if (!isValidUrl(env.AI_BASE_URL)) error("AI_BASE_URL", "must be a valid http(s) URL");
+    if (!present(env.AI_MODEL)) error("AI_MODEL", "is required when AI_BASE_URL is set");
+  }
+  if (present(env.AI_TIMEOUT_MS) && !positiveInteger(env.AI_TIMEOUT_MS)) {
+    error("AI_TIMEOUT_MS", "must be a positive integer");
+  }
+
   if (env.INNGEST_ENABLED === "true") {
     const devMode = env.INNGEST_DEV === "1";
     for (const key of ["INNGEST_EVENT_KEY", "INNGEST_SIGNING_KEY"]) {
@@ -163,6 +171,15 @@ export function validateEnvironment(env: Record<string, string | undefined>): En
   ]) {
     if (present(env[key]) && !positiveInteger(env[key])) {
       error(key, "must be a positive integer");
+    }
+  }
+
+  for (const key of ["RETENTION_IDEMPOTENCY_DAYS", "RETENTION_REJECTED_EMAIL_DAYS"]) {
+    const value = env[key];
+    if (value === undefined || value.trim() === "") continue;
+    const parsed = Number(value);
+    if (!Number.isInteger(parsed) || parsed < 0) {
+      error(key, "must be a non-negative integer");
     }
   }
 

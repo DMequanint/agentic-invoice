@@ -67,6 +67,7 @@ export const AUDIT_EVENT_TYPES = {
   PAYMENT_APPROVAL_DECIDED: "payment.approval_decided",
   PAYMENT_EXPORTED: "payment.exported",
   PAYMENT_RECONCILED: "payment.reconciled",
+  RETENTION_SWEPT: "retention.swept",
 } as const;
 
 export type AuditEventType = (typeof AUDIT_EVENT_TYPES)[keyof typeof AUDIT_EVENT_TYPES];

@@ -16,6 +16,7 @@ model Tenant {
 model Document {
   id               String    @id
   tenantId         String
+  subsidiaryId     String?
   originalObjectId String
   contentHash      String
   sourceType       String
@@ -62,6 +63,7 @@ model Finding {
 model Case {
   id             String    @id
   tenantId       String
+  subsidiaryId   String?
   invoiceId      String
   status         String
   assigneeId     String?
@@ -476,4 +478,91 @@ model Invitation {
   createdAt      DateTime
 
   @@index([organizationId, email])
+}
+
+model PaymentProposal {
+  id           String    @id
+  tenantId     String
+  subsidiaryId String
+  currency     String
+  status       String
+  contentHash  String
+  createdBy    String
+  createdAt    DateTime
+  approvedAt   DateTime?
+
+  @@index([tenantId, createdAt(sort: Desc)])
+}
+
+model PaymentLine {
+  id                    String    @id
+  tenantId              String
+  proposalId            String
+  invoiceId             String
+  supplierId            String?
+  beneficiaryRef        String
+  amountMinorUnits      String
+  currency              String
+  remittanceInformation String
+  dueDate               String?
+  status                String
+
+  @@index([tenantId, proposalId])
+}
+
+model PaymentApproval {
+  id          String    @id
+  tenantId    String
+  proposalId  String
+  approverId  String?
+  contentHash String
+  decision    String?
+  reason      String?
+  decidedAt   DateTime?
+
+  @@index([tenantId, proposalId])
+}
+
+model PaymentExport {
+  id          String   @id
+  tenantId    String
+  proposalId  String
+  channel     String
+  format      String
+  fileHash    String
+  exportedBy  String
+  exportedAt  DateTime
+  externalRef String
+
+  @@index([tenantId, proposalId])
+}
+
+model PaymentReconciliation {
+  id             String   @id
+  tenantId       String
+  proposalId     String
+  source         String
+  matchedLines   Int
+  unmatchedLines Int
+  outcome        String
+  importedAt     DateTime
+
+  @@index([tenantId, proposalId])
+}
+
+model SubsidiarySupplierChangePolicy {
+  tenantId                     String
+  subsidiaryId                 String
+  policyVersion                String
+  policySequence               Int
+  approverRole                 String
+  requireSeparateVerifier      Boolean
+  requireSeparateApprover      Boolean
+  requireConfirmedVerification Boolean
+  allowApprovalOverride        Boolean
+  approvalExpiresAfterMinutes  Int
+  updatedAt                    DateTime
+  updatedBy                    String?
+
+  @@id([tenantId, subsidiaryId])
 }

@@ -25,6 +25,7 @@ async function main(): Promise<void> {
 
   do {
     ops?.markLoop();
+    metrics.gauge("worker_last_loop_timestamp_seconds", Math.floor(Date.now() / 1000));
     try {
       const result = await processNextJob(context);
       if (result.processed) {

@@ -7,7 +7,7 @@ export const assistantFindingSchema = z.object({
   category: z.enum(["format", "arithmetic", "identity", "duplicate", "matching", "policy"]),
   severity: z.enum(["info", "warning", "error"]),
   messageKey: z.string().max(120),
-  messageParams: z.record(z.string().max(200)),
+  messageParams: z.record(z.string(), z.string().max(200)),
   evidenceRefs: z.array(z.string().max(200)).max(20),
 });
 

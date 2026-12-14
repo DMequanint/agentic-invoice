@@ -52,6 +52,18 @@ function metricKey(name: string, labels: MetricLabels): string {
   return key ? `${name}{${key}}` : name;
 }
 
+function escapeLabelValue(value: string | number): string {
+  return String(value).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
+}
+
+function formatLabels(labels: MetricLabels): string {
+  const entries = Object.entries(labels)
+    .filter((entry): entry is [string, string | number] => entry[1] !== undefined)
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
+  if (entries.length === 0) return "";
+  return `{${entries.map(([name, value]) => `${name}="${escapeLabelValue(value)}"`).join(",")}}`;
+}
+
 function percentile(sorted: number[], fraction: number): number | null {
   if (sorted.length === 0) return null;
   const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil(fraction * sorted.length) - 1));
@@ -150,6 +162,35 @@ export class MetricsRegistry {
       histograms,
       droppedSeries: this.droppedSeries,
     };
+  }
+
+  renderPrometheus(): string {
+    const lines: string[] = [];
+    for (const [name, byKey] of this.counters) {
+      lines.push(`# TYPE ${name} counter`);
+      for (const { labels, value } of byKey.values()) {
+        lines.push(`${name}${formatLabels(labels)} ${value}`);
+      }
+    }
+    for (const [name, byKey] of this.gauges) {
+      lines.push(`# TYPE ${name} gauge`);
+      for (const { labels, value } of byKey.values()) {
+        lines.push(`${name}${formatLabels(labels)} ${value}`);
+      }
+    }
+    for (const [name, byKey] of this.histograms) {
+      lines.push(`# TYPE ${name} summary`);
+      for (const { labels, value } of byKey.values()) {
+        const sorted = [...value.samples].sort((left, right) => left - right);
+        for (const quantile of [0.5, 0.95, 0.99]) {
+          const sample = percentile(sorted, quantile) ?? 0;
+          lines.push(`${name}${formatLabels({ ...labels, quantile: String(quantile) })} ${sample}`);
+        }
+        lines.push(`${name}_count${formatLabels(labels)} ${value.count}`);
+        lines.push(`${name}_sum${formatLabels(labels)} ${value.sum}`);
+      }
+    }
+    return `${lines.join("\n")}\n`;
   }
 
   reset(): void {

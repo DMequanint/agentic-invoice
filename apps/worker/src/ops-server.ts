@@ -68,6 +68,19 @@ export function startWorkerOpsServer(options: WorkerOpsServerOptions): WorkerOps
       const queue = queueCounts(options.context);
       metrics.gauge("worker_queue_pending", queue.pending ?? 0);
       const memory = process.memoryUsage();
+      metrics.gauge("process_uptime_seconds", Math.round(process.uptime()));
+      metrics.gauge("process_rss_bytes", memory.rss);
+      metrics.gauge("process_heap_used_bytes", memory.heapUsed);
+      if (
+        new URL(request.url ?? "/", "http://localhost").searchParams.get("format") === "prometheus"
+      ) {
+        response.writeHead(200, {
+          "content-type": "text/plain; version=0.0.4; charset=utf-8",
+          "cache-control": "no-store",
+        });
+        response.end(metrics.renderPrometheus());
+        return;
+      }
       sendJson(response, 200, {
         ...metrics.snapshot(),
         queue,

@@ -14,7 +14,7 @@ export const actionRequestSchema = z
       .object({
         name: z.string().min(1).max(120),
         resourceId: z.string().min(1).max(200),
-        arguments: z.record(z.unknown()),
+        arguments: z.record(z.string(), z.unknown()),
       })
       .strict(),
     context: z.object({ correlationId: z.string().min(1).max(200) }).strict(),

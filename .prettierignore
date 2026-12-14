@@ -4,3 +4,4 @@ pnpm-lock.yaml
 coverage
 data
 **/next-env.d.ts
+*.tsbuildinfo

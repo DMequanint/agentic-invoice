@@ -983,6 +983,20 @@ export class IdempotencyRepository {
       )
       .run(key, tenantId, scope, JSON.stringify(response ?? null), now());
   }
+
+  countOlderThan(cutoff: string): number {
+    const row = this.db
+      .prepare("SELECT COUNT(*) AS count FROM idempotency WHERE created_at < ?")
+      .get(cutoff);
+    return Number((row as Row).count);
+  }
+
+  deleteOlderThan(cutoff: string): UUID[] {
+    const rows = this.db
+      .prepare("DELETE FROM idempotency WHERE created_at < ? RETURNING tenant_id")
+      .all(cutoff);
+    return many<Row>(rows).map((row) => string(row.tenant_id) as UUID);
+  }
 }
 
 export interface PurchaseOrder {
@@ -2097,6 +2111,24 @@ export class EmailIntakeRepository {
       .prepare("SELECT * FROM email_intakes WHERE tenant_id = ? ORDER BY created_at DESC LIMIT ?")
       .all(tenantId, limit);
     return many<Row>(rows).map((row) => this.map(row));
+  }
+
+  countRejectedOlderThan(cutoff: string): number {
+    const row = this.db
+      .prepare(
+        "SELECT COUNT(*) AS count FROM email_intakes WHERE status = 'rejected' AND created_at < ?",
+      )
+      .get(cutoff);
+    return Number((row as Row).count);
+  }
+
+  deleteRejectedOlderThan(cutoff: string): UUID[] {
+    const rows = this.db
+      .prepare(
+        "DELETE FROM email_intakes WHERE status = 'rejected' AND created_at < ? RETURNING tenant_id",
+      )
+      .all(cutoff);
+    return many<Row>(rows).map((row) => string(row.tenant_id) as UUID);
   }
 }
 

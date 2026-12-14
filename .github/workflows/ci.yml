@@ -25,9 +25,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm audit:check
+      - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm lint
-      - run: pnpm format:check
       - run: pnpm test:coverage
       - run: pnpm build
       - name: Build container image

@@ -28,8 +28,11 @@ For multi-replica deployments, schedule the PostgreSQL/S3 path first (see
   worker unless you accept redundant consumption (job claims are atomic, so it
   is safe but unnecessary).
 - Postgres: the cloud schema lives in `packages/data/prisma/schema.prisma`, and
-  the initial migration is in `packages/data/prisma/migrations`. Provision the
-  database with `DATABASE_URL` set, then run `pnpm db:deploy`.
+  the migrations are in `packages/data/prisma/migrations`. Provision the
+  database with `DATABASE_URL` set, then run `pnpm db:deploy`. The migrations
+  are applied to a real Postgres engine (PGlite) by
+  `packages/data/src/migrations.test.ts`, which also checks table and
+  subsidiary-column parity with the runtime schema.
 - Current limitation: the service layer still persists domain data to SQLite.
   The Prisma/Postgres client is provisioned for the cloud target, but the
   repository port is not complete, so multi-replica web/worker deployments are
@@ -111,6 +114,28 @@ Metric names recorded by the API and worker:
 - `worker_queue_pending`
 
 Path labels are normalized (`/api/v1/cases/:id`), so cardinality stays bounded.
+
+## Alerting
+
+Prometheus-compatible rules live in `ops/alerts/agentic-invoice.rules.yml`
+(server errors, queue backlog, dead letters, stale worker, 429 flood, p95
+latency). Scrape both endpoints with the metrics token:
+
+```yaml
+scrape_configs:
+  - job_name: agentic-invoice-web
+    metrics_path: /api/metrics
+    params: { format: ["prometheus"] }
+    authorization: { credentials: "<METRICS_TOKEN>" }
+    static_configs: [{ targets: ["web:3000"] }]
+  - job_name: agentic-invoice-worker
+    metrics_path: /metrics
+    params: { format: ["prometheus"] }
+    authorization: { credentials: "<METRICS_TOKEN>" }
+    static_configs: [{ targets: ["worker:9464"] }]
+```
+
+JSON is the default format when `format` is omitted.
 
 ## Reverse proxy and TLS
 

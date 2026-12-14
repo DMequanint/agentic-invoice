@@ -48,6 +48,22 @@ describe("MetricsRegistry", () => {
     expect(registry.snapshot().counters['requests{method="GET"}']).toBe(1);
   });
 
+  it("renders Prometheus exposition text", () => {
+    registry.increment("http_requests_total", { method: "GET", path: '/a"b' });
+    registry.gauge("queue_pending", 3);
+    registry.observe("latency_ms", 10);
+    registry.observe("latency_ms", 20);
+    const text = registry.renderPrometheus();
+    expect(text).toContain("# TYPE http_requests_total counter");
+    expect(text).toContain('http_requests_total{method="GET",path="/a\\"b"} 1');
+    expect(text).toContain("# TYPE queue_pending gauge");
+    expect(text).toContain("queue_pending 3");
+    expect(text).toContain("# TYPE latency_ms summary");
+    expect(text).toContain('latency_ms{quantile="0.5"} 10');
+    expect(text).toContain("latency_ms_count 2");
+    expect(text).toContain("latency_ms_sum 30");
+  });
+
   it("clears everything on reset", () => {
     registry.increment("counter");
     registry.gauge("gauge", 1);

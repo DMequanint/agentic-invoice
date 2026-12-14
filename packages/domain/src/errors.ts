@@ -32,7 +32,8 @@ export const ERROR_CATALOGS = defineCatalogs({
     "error.document.empty": "Die Datei ist leer",
     "error.document.tooLarge": "Die Datei überschreitet die maximale Größe von {maxBytes} Bytes",
     "error.document.unsupportedMediaType":
-      "Nur XML-Rechnungen werden in diesem Prototyp unterstützt",
+      "Nur XML-Rechnungen und PDFs mit eingebettetem XML werden unterstützt",
+    "error.document.invalidPdf": "Die Datei ist keine gültige PDF-Datei",
     "error.document.invalidCharacters": "Die Datei enthält ungültige Zeichen",
     "error.document.dangerousEntities": "DTDs und externe Entitäten sind nicht erlaubt",
     "error.document.notFound": "Dokument nicht gefunden",
@@ -41,6 +42,8 @@ export const ERROR_CATALOGS = defineCatalogs({
     "error.processing.integrityFailed": "Integritätsprüfung der Originaldatei fehlgeschlagen",
     "error.parser.unsupportedFormat": "Kein unterstütztes Rechnungsformat erkannt",
     "error.parser.noUblDocument": "Kein UBL-Invoice-Dokument gefunden",
+    "error.parser.pdfWithoutStructuredData":
+      "PDF ohne eingebettete strukturierte Rechnungsdaten (XML) werden nicht unterstützt",
     "error.validation.unknownRule": "Unbekannte Regel: {ruleId}",
     "error.case.notFound": "Fall nicht gefunden",
     "error.case.versionConflict": "Der Fall wurde zwischenzeitlich geändert",
@@ -151,7 +154,9 @@ export const ERROR_CATALOGS = defineCatalogs({
     "error.document.requiredFields": "supplierName, poNumber and grossTotal are required",
     "error.document.empty": "The file is empty",
     "error.document.tooLarge": "The file exceeds the maximum size of {maxBytes} bytes",
-    "error.document.unsupportedMediaType": "Only XML invoices are supported in this prototype",
+    "error.document.unsupportedMediaType":
+      "Only XML invoices and PDFs with embedded XML are supported",
+    "error.document.invalidPdf": "The file is not a valid PDF",
     "error.document.invalidCharacters": "The file contains invalid characters",
     "error.document.dangerousEntities": "DTDs and external entities are not allowed",
     "error.document.notFound": "Document not found",
@@ -160,6 +165,8 @@ export const ERROR_CATALOGS = defineCatalogs({
     "error.processing.integrityFailed": "Integrity check of the original file failed",
     "error.parser.unsupportedFormat": "No supported invoice format detected",
     "error.parser.noUblDocument": "No UBL invoice document found",
+    "error.parser.pdfWithoutStructuredData":
+      "PDF without embedded structured invoice data (XML) is not supported",
     "error.validation.unknownRule": "Unknown rule: {ruleId}",
     "error.case.notFound": "Case not found",
     "error.case.versionConflict": "The case was changed in the meantime",
@@ -261,7 +268,8 @@ export const ERROR_CATALOGS = defineCatalogs({
     "error.document.empty": "Le fichier est vide",
     "error.document.tooLarge": "Le fichier dépasse la taille maximale de {maxBytes} octets",
     "error.document.unsupportedMediaType":
-      "Seules les factures XML sont prises en charge dans ce prototype",
+      "Seules les factures XML et les PDF avec XML intégré sont pris en charge",
+    "error.document.invalidPdf": "Le fichier n'est pas un PDF valide",
     "error.document.invalidCharacters": "Le fichier contient des caractères invalides",
     "error.document.dangerousEntities": "Les DTD et entités externes ne sont pas autorisées",
     "error.document.notFound": "Document introuvable",
@@ -270,6 +278,8 @@ export const ERROR_CATALOGS = defineCatalogs({
     "error.processing.integrityFailed": "La vérification d'intégrité du fichier original a échoué",
     "error.parser.unsupportedFormat": "Aucun format de facture pris en charge détecté",
     "error.parser.noUblDocument": "Aucun document de facture UBL trouvé",
+    "error.parser.pdfWithoutStructuredData":
+      "Les PDF sans données de facture structurées intégrées (XML) ne sont pas pris en charge",
     "error.validation.unknownRule": "Règle inconnue : {ruleId}",
     "error.case.notFound": "Dossier introuvable",
     "error.case.versionConflict": "Le dossier a été modifié entre-temps",

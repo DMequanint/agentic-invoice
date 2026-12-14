@@ -1,6 +1,7 @@
 import { ErrorCode, appError } from "@invoice/domain";
 import type { InvoiceParser, ParseContext, ParseResult } from "./types";
 import { En16931UblParser } from "./en16931-ubl";
+import { PdfEmbeddedXmlParser } from "./pdf";
 
 export class ParserRegistry {
   private readonly parsers: InvoiceParser[] = [];
@@ -28,5 +29,5 @@ export class ParserRegistry {
 }
 
 export function defaultParserRegistry(): ParserRegistry {
-  return new ParserRegistry().register(new En16931UblParser());
+  return new ParserRegistry().register(new PdfEmbeddedXmlParser()).register(new En16931UblParser());
 }
