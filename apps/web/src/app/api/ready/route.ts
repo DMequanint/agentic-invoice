@@ -81,6 +81,7 @@ export async function GET(): Promise<NextResponse> {
       status: ready ? "ready" : "not_ready",
       checks,
       schemaVersion,
+      inngestEnabled: process.env.INNGEST_ENABLED === "true",
       queue: queueSummary(),
       uptimeSeconds: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),

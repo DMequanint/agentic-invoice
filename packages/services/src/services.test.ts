@@ -70,7 +70,7 @@ afterEach(() => {
   database.close();
 });
 
-function upload(name = "amount-mismatch-ubl.xml", idempotencyKey?: string) {
+async function upload(name = "amount-mismatch-ubl.xml", idempotencyKey?: string) {
   counter += 1;
   return submitDocument(context, {
     principal,
@@ -82,9 +82,9 @@ function upload(name = "amount-mismatch-ubl.xml", idempotencyKey?: string) {
   });
 }
 
-function uploadAndProcess() {
-  const submitted = upload();
-  const processed = processNextJob(context);
+async function uploadAndProcess() {
+  const submitted = await upload();
+  const processed = await processNextJob(context);
   const detail = getCaseDetail(context, tenantId, processed.caseId!);
   return { submitted, processed, detail };
 }
@@ -111,8 +111,8 @@ function createApprovedDraft(caseId: UUID) {
 }
 
 describe("service integration", () => {
-  it("processes an upload into a case with findings and audit events", () => {
-    const { submitted, processed, detail } = uploadAndProcess();
+  it("processes an upload into a case with findings and audit events", async () => {
+    const { submitted, processed, detail } = await uploadAndProcess();
     expect(submitted.document.processingStatus).toBe("received");
     expect(processed.status).toBe("completed");
     expect(detail.case.status).toBe("new");
@@ -124,17 +124,17 @@ describe("service integration", () => {
     expect(detail.auditEvents.some((event) => event.eventType === "document.ready")).toBe(true);
   });
 
-  it("is idempotent for document submission", () => {
-    const first = upload("valid-ubl.xml", "same-key");
-    const second = upload("valid-ubl.xml", "same-key");
+  it("is idempotent for document submission", async () => {
+    const first = await upload("valid-ubl.xml", "same-key");
+    const second = await upload("valid-ubl.xml", "same-key");
     expect(second.jobId).toBe(first.jobId);
     expect(second.replayed).toBe(true);
     expect(context.repos.documents.list(tenantId)).toHaveLength(1);
   });
 
-  it("rejects unsupported files with a clear code", () => {
+  it("rejects unsupported files with a clear code", async () => {
     counter += 1;
-    expect(() =>
+    await expect(
       submitDocument(context, {
         principal,
         filename: "rechnung.pdf",
@@ -143,11 +143,11 @@ describe("service integration", () => {
         correlationId: `corr-${counter}`,
         idempotencyKey: `key-${counter}`,
       }),
-    ).toThrow(AppError);
+    ).rejects.toThrow(AppError);
   });
 
-  it("enforces optimistic concurrency on case updates", () => {
-    const { detail } = uploadAndProcess();
+  it("enforces optimistic concurrency on case updates", async () => {
+    const { detail } = await uploadAndProcess();
     const base = {
       principal,
       caseId: detail.case.id,
@@ -167,7 +167,7 @@ describe("service integration", () => {
   });
 
   it("records comments, summaries and approval-bound actions", async () => {
-    const { detail } = uploadAndProcess();
+    const { detail } = await uploadAndProcess();
     const base = {
       principal,
       caseId: detail.case.id,
@@ -224,8 +224,8 @@ describe("service integration", () => {
     expect(metrics.trust.clarificationDraftsReleased).toBe(1);
   });
 
-  it("prevents the proposal creator from approving their own proposal", () => {
-    const { detail } = uploadAndProcess();
+  it("prevents the proposal creator from approving their own proposal", async () => {
+    const { detail } = await uploadAndProcess();
     const { proposal, approval } = createProposal(context, {
       principal,
       caseId: detail.case.id,
@@ -248,8 +248,8 @@ describe("service integration", () => {
     ).toThrow(expect.objectContaining({ code: "FORBIDDEN" }));
   });
 
-  it("invalidates approval when the case changes after proposal creation", () => {
-    const { detail } = uploadAndProcess();
+  it("invalidates approval when the case changes after proposal creation", async () => {
+    const { detail } = await uploadAndProcess();
     const { approval } = createProposal(context, {
       principal,
       caseId: detail.case.id,
@@ -279,8 +279,8 @@ describe("service integration", () => {
     ).toThrow(expect.objectContaining({ code: "BAD_REQUEST" }));
   });
 
-  it("isolates tenants at the repository boundary", () => {
-    const { detail } = uploadAndProcess();
+  it("isolates tenants at the repository boundary", async () => {
+    const { detail } = await uploadAndProcess();
     expect(context.repos.cases.findById(otherTenant.tenantId, detail.case.id)).toBeNull();
     expect(context.repos.invoices.findById(otherTenant.tenantId, detail.invoice!.id)).toBeNull();
     expect(
@@ -288,8 +288,8 @@ describe("service integration", () => {
     ).toBeNull();
   });
 
-  it("creates a localized clarification draft", () => {
-    const { detail } = uploadAndProcess();
+  it("creates a localized clarification draft", async () => {
+    const { detail } = await uploadAndProcess();
     const created = createProposal(context, {
       principal,
       caseId: detail.case.id,
@@ -306,8 +306,8 @@ describe("service integration", () => {
     expect(payload.impact).toContain("No automatic posting");
   });
 
-  it("records an approved clarification draft in the internal outbox without external send", () => {
-    const { detail } = uploadAndProcess();
+  it("records an approved clarification draft in the internal outbox without external send", async () => {
+    const { detail } = await uploadAndProcess();
     const draft = createApprovedDraft(detail.case.id);
     const created = createProposal(context, {
       principal,
@@ -360,8 +360,8 @@ describe("service integration", () => {
     expect(metrics.trust.outboxEntriesRecorded).toBe(1);
   });
 
-  it("requires admin approval for outbox writes", () => {
-    const { detail } = uploadAndProcess();
+  it("requires admin approval for outbox writes", async () => {
+    const { detail } = await uploadAndProcess();
     const draft = createApprovedDraft(detail.case.id);
     const created = createProposal(context, {
       principal,
@@ -385,8 +385,8 @@ describe("service integration", () => {
     expect(context.repos.outbox.findByCaseId(tenantId, detail.case.id)).toHaveLength(0);
   });
 
-  it("makes outbox writes idempotent by action fingerprint", () => {
-    const { detail } = uploadAndProcess();
+  it("makes outbox writes idempotent by action fingerprint", async () => {
+    const { detail } = await uploadAndProcess();
     const draft = createApprovedDraft(detail.case.id);
     const created = createProposal(context, {
       principal,
@@ -422,8 +422,8 @@ describe("service integration", () => {
     expect(context.repos.outbox.findByCaseId(tenantId, detail.case.id)).toHaveLength(1);
   });
 
-  it("rejects an outbox proposal without an approved draft", () => {
-    const { detail } = uploadAndProcess();
+  it("rejects an outbox proposal without an approved draft", async () => {
+    const { detail } = await uploadAndProcess();
     expect(() =>
       createProposal(context, {
         principal,
@@ -437,8 +437,8 @@ describe("service integration", () => {
     ).toThrow(expect.objectContaining({ code: "BAD_REQUEST" }));
   });
 
-  it("scopes documents and exception cases to a subsidiary", () => {
-    const { submitted, processed } = uploadAndProcess();
+  it("scopes documents and exception cases to a subsidiary", async () => {
+    const { submitted, processed } = await uploadAndProcess();
     const document = context.repos.documents.findById(tenantId, submitted.document.id);
     const exceptionCase = context.repos.cases.findById(tenantId, processed.caseId!);
     expect(document?.subsidiaryId).not.toBeNull();

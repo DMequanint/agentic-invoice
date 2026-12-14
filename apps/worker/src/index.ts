@@ -1,8 +1,11 @@
 import { assertEnvironment, logger, metrics } from "@invoice/infra";
 import { createServiceContext, processNextJob } from "@invoice/services";
+import { startWorkerOpsServer, type WorkerOpsServer } from "./ops-server";
 
 const pollIntervalMs = Number(process.env.WORKER_POLL_INTERVAL_MS ?? 1000);
+const opsPort = Number(process.env.WORKER_METRICS_PORT ?? "9464");
 const once = process.argv.includes("--once");
+let ops: WorkerOpsServer | undefined;
 
 let running = true;
 const stop = () => {
@@ -14,11 +17,16 @@ process.on("SIGTERM", stop);
 async function main(): Promise<void> {
   assertEnvironment();
   const context = createServiceContext();
-  logger.info("worker.started", { pollIntervalMs, once });
+  if (!once && Number.isInteger(opsPort) && opsPort > 0) {
+    ops = startWorkerOpsServer({ port: opsPort, context, pollIntervalMs });
+    await ops.listening;
+  }
+  logger.info("worker.started", { pollIntervalMs, once, opsPort: ops ? opsPort : null });
 
   do {
+    ops?.markLoop();
     try {
-      const result = processNextJob(context);
+      const result = await processNextJob(context);
       if (result.processed) {
         metrics.increment("worker_jobs_processed_total", { status: result.status ?? "unknown" });
         const counts = context.repos.jobs.countByStatus();
@@ -44,6 +52,7 @@ async function main(): Promise<void> {
   } while (running && !once);
 
   logger.info("worker.stopped");
+  ops?.server.close();
 }
 
 main().catch((error: unknown) => {

@@ -32,6 +32,9 @@ services:
       INVOICE_DB_PATH: /data/agentic-invoice.db
       INVOICE_OBJECT_STORE_PATH: /data/objects
       WORKER_POLL_INTERVAL_MS: ${WORKER_POLL_INTERVAL_MS:-1000}
+      WORKER_METRICS_PORT: ${WORKER_METRICS_PORT:-9464}
+    expose:
+      - "9464"
     volumes:
       - invoice-data:/data
     restart: unless-stopped

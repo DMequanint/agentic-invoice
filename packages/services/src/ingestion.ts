@@ -54,10 +54,10 @@ function assertSafeInput(data: Buffer, filename: string, mimeType: string, maxBy
   }
 }
 
-export function submitDocument(
+export async function submitDocument(
   context: ServiceContext,
   input: SubmitDocumentInput,
-): SubmitDocumentResult {
+): Promise<SubmitDocumentResult> {
   const tenantId = input.principal.tenantId;
   const cached = context.repos.idempotency.get(tenantId, "documents", input.idempotencyKey);
   if (cached) {
@@ -72,7 +72,7 @@ export function submitDocument(
   );
 
   const subsidiary = resolveSubsidiary(context, input.principal, null);
-  const stored = context.store.put({
+  const stored = await context.store.put({
     tenantId,
     data: input.data,
     filename: input.filename,

@@ -53,8 +53,8 @@ afterEach(() => {
   database.close();
 });
 
-function prepareInvoice() {
-  const submitted = submitDocument(context, {
+async function prepareInvoice() {
+  const submitted = await submitDocument(context, {
     principal: creator,
     filename: "valid-ubl.xml",
     mimeType: "application/xml",
@@ -62,21 +62,21 @@ function prepareInvoice() {
     correlationId: "corr-invoice",
     idempotencyKey: key("document"),
   });
-  processNextJob(context);
+  await processNextJob(context);
   const invoice = context.repos.invoices.findByDocumentId(tenantId, submitted.document.id);
   if (!invoice) throw new Error("invoice not created");
   return invoice.id;
 }
 
 describe("payment preparation", () => {
-  it("validates IBAN checksums", () => {
+  it("validates IBAN checksums", async () => {
     expect(isValidIban("DE89 3704 0044 0532 0130 00")).toBe(true);
     expect(isValidIban("DE89 3704 0044 0532 0130 01")).toBe(false);
     expect(isValidIban("not-an-iban")).toBe(false);
   });
 
-  it("prepares, approves, exports and reconciles a payment batch", () => {
-    const invoiceId = prepareInvoice();
+  it("prepares, approves, exports and reconciles a payment batch", async () => {
+    const invoiceId = await prepareInvoice();
     const created = createPaymentProposal(context, {
       principal: creator,
       request: { invoiceIds: [invoiceId] },
@@ -164,8 +164,8 @@ describe("payment preparation", () => {
     expect(reconciled.proposal.status).toBe("reconciled");
   });
 
-  it("rejects an approval whose content hash no longer matches", () => {
-    const invoiceId = prepareInvoice();
+  it("rejects an approval whose content hash no longer matches", async () => {
+    const invoiceId = await prepareInvoice();
     const created = createPaymentProposal(context, {
       principal: creator,
       request: { invoiceIds: [invoiceId] },

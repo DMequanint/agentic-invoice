@@ -16,16 +16,12 @@ export interface StoredObject {
   sha256: string;
 }
 
-export interface ObjectStore {
-  put(input: { tenantId: UUID; data: Buffer; filename: string }): StoredObject;
-  get(tenantId: UUID, objectId: UUID): Buffer | null;
-  exists(tenantId: UUID, objectId: UUID): boolean;
-}
+export type MaybePromise<T> = T | Promise<T>;
 
-export interface AsyncObjectStore {
-  put(input: { tenantId: UUID; data: Buffer; filename: string }): Promise<StoredObject>;
-  get(tenantId: UUID, objectId: UUID): Promise<Buffer | null>;
-  exists(tenantId: UUID, objectId: UUID): Promise<boolean>;
+export interface ObjectStore {
+  put(input: { tenantId: UUID; data: Buffer; filename: string }): MaybePromise<StoredObject>;
+  get(tenantId: UUID, objectId: UUID): MaybePromise<Buffer | null>;
+  exists(tenantId: UUID, objectId: UUID): MaybePromise<boolean>;
 }
 
 export class LocalObjectStore implements ObjectStore {
@@ -97,7 +93,7 @@ async function readS3Body(body: unknown): Promise<Buffer> {
   throw new Error("Unsupported object body");
 }
 
-export class S3ObjectStore implements AsyncObjectStore {
+export class S3ObjectStore implements ObjectStore {
   private readonly bucket: string;
   private readonly client: S3Client;
 
@@ -183,6 +179,10 @@ export function createS3ObjectStoreFromEnv(): S3ObjectStore {
     forcePathStyle: process.env.S3_FORCE_PATH_STYLE === "true",
     credentials: accessKeyId && secretAccessKey ? { accessKeyId, secretAccessKey } : undefined,
   });
+}
+
+export function createObjectStoreFromEnv(): ObjectStore {
+  return process.env.S3_BUCKET ? createS3ObjectStoreFromEnv() : getObjectStore();
 }
 
 export function defaultObjectStoreRoot(): string {

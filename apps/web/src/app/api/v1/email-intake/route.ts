@@ -19,7 +19,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     const tenantId = authenticateEmailIntakeToken(context, token);
     if (!tenantId) throw unauthorizedError("error.unauthorized");
     const payload: unknown = await request.json();
-    const result = processEmailIntake(context, { tenantId, payload, correlationId });
+    const result = await processEmailIntake(context, { tenantId, payload, correlationId });
     return respond(correlationId, result, 201);
   } catch (error) {
     return failure(correlationId, error);

@@ -35,7 +35,7 @@ export const findingJsonSchema = z.object({
   status: z.enum(["open", "overridden", "resolved"]),
   messageKey: z.string(),
   messageParams: z.record(z.string()),
-  evidenceRefs: z.array(z.string()),
+  evidenceRefs: z.array(z.string()).max(50),
   ruleVersion: z.string(),
   createdAt: z.string(),
 });

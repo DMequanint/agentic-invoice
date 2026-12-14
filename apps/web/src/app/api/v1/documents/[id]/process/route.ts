@@ -5,5 +5,5 @@ type Params = { params: Promise<{ id: string }> };
 
 export const POST = route(async (context, _request, { params }: Params) => {
   const { id } = await params;
-  return processDocument(context.services, context.principal.tenantId, pathId(id));
+  return await processDocument(context.services, context.principal.tenantId, pathId(id));
 });

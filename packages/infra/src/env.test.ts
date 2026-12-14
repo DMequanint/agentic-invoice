@@ -68,6 +68,28 @@ describe("validateEnvironment", () => {
     ).toEqual([]);
   });
 
+  it("validates auth email settings", () => {
+    expect(errorKeys({ ...productionEnv, AUTH_EMAIL_WEBHOOK_URL: "not-a-url" })).toContain(
+      "AUTH_EMAIL_WEBHOOK_URL",
+    );
+    expect(errorKeys({ ...productionEnv, AUTH_EMAIL_WEBHOOK_TOKEN: "token" })).toContain(
+      "AUTH_EMAIL_WEBHOOK_TOKEN",
+    );
+    expect(errorKeys({ ...productionEnv, AUTH_REQUIRE_EMAIL_VERIFICATION: "yes" })).toContain(
+      "AUTH_REQUIRE_EMAIL_VERIFICATION",
+    );
+    expect(errorKeys({ ...productionEnv, AUTH_REQUIRE_EMAIL_VERIFICATION: "true" })).toContain(
+      "AUTH_EMAIL_WEBHOOK_URL",
+    );
+    expect(
+      errorKeys({
+        ...productionEnv,
+        AUTH_EMAIL_WEBHOOK_URL: "https://mail.example.com/send",
+        AUTH_REQUIRE_EMAIL_VERIFICATION: "true",
+      }),
+    ).toEqual([]);
+  });
+
   it("requires Inngest keys when Inngest is enabled outside dev mode", () => {
     const env = {
       ...productionEnv,

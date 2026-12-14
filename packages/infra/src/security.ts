@@ -1,5 +1,4 @@
-import { createHash } from "node:crypto";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 
 export function sha256(data: Buffer | string): string {
   return createHash("sha256").update(data).digest("hex");
@@ -24,4 +23,16 @@ export function stableStringify(value: unknown): string {
 
 export function actionFingerprint(value: unknown): string {
   return sha256(stableStringify(value));
+}
+
+export function constantTimeEquals(left: string, right: string): boolean {
+  const leftBuffer = Buffer.from(left);
+  const rightBuffer = Buffer.from(right);
+  return leftBuffer.length === rightBuffer.length && timingSafeEqual(leftBuffer, rightBuffer);
+}
+
+export function bearerTokenMatches(header: string | null, expected: string): boolean {
+  const prefix = "Bearer ";
+  if (!header || !header.startsWith(prefix)) return false;
+  return constantTimeEquals(header.slice(prefix.length), expected);
 }

@@ -21,7 +21,11 @@ export default function SignInPage() {
     try {
       const result = await authClient.signIn.email({ email, password });
       if (result.error) {
-        setError(result.error.message ?? t("auth.signIn.failed"));
+        setError(
+          result.error.code === "EMAIL_NOT_VERIFIED"
+            ? t("auth.signIn.emailNotVerified")
+            : (result.error.message ?? t("auth.signIn.failed")),
+        );
         return;
       }
       router.replace("/cases");
@@ -67,6 +71,9 @@ export default function SignInPage() {
           </button>
           <Link href="/sign-up" className="small">
             {t("auth.signIn.noAccount")}
+          </Link>
+          <Link href="/forgot-password" className="small">
+            {t("auth.signIn.forgotPassword")}
           </Link>
         </div>
       </form>

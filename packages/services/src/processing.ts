@@ -27,18 +27,21 @@ const idle = (): ProcessResult => ({
   error: null,
 });
 
-export function processNextJob(context: ServiceContext, maxAttempts = 3): ProcessResult {
+export async function processNextJob(
+  context: ServiceContext,
+  maxAttempts = 3,
+): Promise<ProcessResult> {
   const job = context.repos.jobs.claimNext();
   if (!job) return idle();
   return runJob(context, job, maxAttempts);
 }
 
-export function processDocument(
+export async function processDocument(
   context: ServiceContext,
   tenantId: UUID,
   documentId: UUID,
   maxAttempts = 3,
-): ProcessResult {
+): Promise<ProcessResult> {
   const job = context.repos.jobs.findByDocumentId(tenantId, documentId);
   if (!job || job.status !== "pending") return idle();
   const claimed = context.repos.jobs.claimNextById(job.id);
@@ -46,12 +49,12 @@ export function processDocument(
   return runJob(context, claimed, maxAttempts);
 }
 
-export function processJobById(
+export async function processJobById(
   context: ServiceContext,
   tenantId: UUID,
   jobId: UUID,
   maxAttempts = 3,
-): ProcessResult {
+): Promise<ProcessResult> {
   const job = context.repos.jobs.findById(tenantId, jobId);
   if (!job || job.status !== "pending") return idle();
   const claimed = context.repos.jobs.claimNextById(jobId);
@@ -59,7 +62,11 @@ export function processJobById(
   return runJob(context, claimed, maxAttempts);
 }
 
-function runJob(context: ServiceContext, job: Job, maxAttempts: number): ProcessResult {
+async function runJob(
+  context: ServiceContext,
+  job: Job,
+  maxAttempts: number,
+): Promise<ProcessResult> {
   const { repos } = context;
   const tenantId = job.tenantId;
   const documentId = job.documentId;
@@ -79,7 +86,7 @@ function runJob(context: ServiceContext, job: Job, maxAttempts: number): Process
       payload: { documentId, jobId: job.id },
     });
 
-    const data = context.store.get(tenantId, document.originalObjectId);
+    const data = await context.store.get(tenantId, document.originalObjectId);
     if (!data) throw new Error(translateError("error.processing.originalNotFound"));
     if (sha256(data) !== document.contentHash) {
       throw new Error(translateError("error.processing.integrityFailed"));

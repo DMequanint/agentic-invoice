@@ -48,7 +48,7 @@ export type SubsidiaryInput = z.infer<typeof subsidiaryInputSchema>;
 export const subsidiaryMembershipInputSchema = z
   .object({
     userId: z.string().uuid(),
-    roles: z.array(z.enum(SUBSIDIARY_ROLES)).min(1),
+    roles: z.array(z.enum(SUBSIDIARY_ROLES)).min(1).max(SUBSIDIARY_ROLES.length),
   })
   .strict();
 

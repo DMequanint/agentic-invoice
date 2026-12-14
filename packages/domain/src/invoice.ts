@@ -89,11 +89,11 @@ export const invoiceRecordJsonSchema = z.object({
   schemaVersion: z.string(),
   supplier: z.object({
     name: z.string().nullable(),
-    identifiers: z.array(z.object({ scheme: z.string(), value: z.string() })),
+    identifiers: z.array(z.object({ scheme: z.string(), value: z.string() })).max(10),
   }),
   customer: z.object({
     name: z.string().nullable(),
-    identifiers: z.array(z.object({ scheme: z.string(), value: z.string() })),
+    identifiers: z.array(z.object({ scheme: z.string(), value: z.string() })).max(10),
   }),
   invoiceNumber: z.string().nullable(),
   issueDate: z.string().nullable(),
@@ -102,16 +102,18 @@ export const invoiceRecordJsonSchema = z.object({
   netTotal: nullableMoney,
   taxTotal: nullableMoney,
   grossTotal: nullableMoney,
-  lineItems: z.array(
-    z.object({
-      id: z.string(),
-      description: z.string().nullable(),
-      quantity: z.string().nullable(),
-      unitPrice: nullableMoney,
-      lineExtensionAmount: nullableMoney,
-      taxPercent: z.string().nullable(),
-    }),
-  ),
+  lineItems: z
+    .array(
+      z.object({
+        id: z.string(),
+        description: z.string().nullable(),
+        quantity: z.string().nullable(),
+        unitPrice: nullableMoney,
+        lineExtensionAmount: nullableMoney,
+        taxPercent: z.string().nullable(),
+      }),
+    )
+    .max(1000),
   sourceMap: z.record(sourceLocationSchema),
   originalValues: z.record(z.string()),
 });

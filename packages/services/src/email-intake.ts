@@ -158,10 +158,10 @@ function recordRejected(
   });
 }
 
-export function processEmailIntake(
+export async function processEmailIntake(
   context: ServiceContext,
   input: { tenantId: UUID; payload: unknown; correlationId: string },
-): EmailIntakeResult {
+): Promise<EmailIntakeResult> {
   const payload = parseInput(emailIntakePayloadSchema, input.payload);
   const tenantId = input.tenantId;
 
@@ -192,7 +192,7 @@ export function processEmailIntake(
 
   let submitted;
   try {
-    submitted = submitDocument(context, {
+    submitted = await submitDocument(context, {
       principal: { tenantId, userId: EMAIL_INTAKE_ACTOR, roles: ["viewer"] },
       filename: payload.attachment.filename,
       mimeType: payload.attachment.mimeType,

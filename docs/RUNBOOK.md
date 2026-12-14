@@ -19,6 +19,23 @@ SQLite and the in-memory rate limiter are not designed for horizontal scaling.
 For multi-replica deployments, schedule the PostgreSQL/S3 path first (see
 `packages/data` and `S3ObjectStore` in `packages/infra/src/object-store.ts`).
 
+## Postgres and Inngest deployment path
+
+- Inngest: set `INNGEST_ENABLED=true`, `INNGEST_EVENT_KEY`, and
+  `INNGEST_SIGNING_KEY`, then register `/api/inngest` in the Inngest dashboard.
+  Uploads emit `invoice/document.uploaded` deduplicated by job id; `/api/ready`
+  reports `inngestEnabled`. When Inngest is enabled, do not also run the polling
+  worker unless you accept redundant consumption (job claims are atomic, so it
+  is safe but unnecessary).
+- Postgres: the cloud schema lives in `packages/data/prisma/schema.prisma`, and
+  the initial migration is in `packages/data/prisma/migrations`. Provision the
+  database with `DATABASE_URL` set, then run `pnpm db:deploy`.
+- Current limitation: the service layer still persists domain data to SQLite.
+  The Prisma/Postgres client is provisioned for the cloud target, but the
+  repository port is not complete, so multi-replica web/worker deployments are
+  not supported yet. Do not put production traffic on Postgres until that port
+  lands.
+
 ## Required configuration
 
 Startup validation (`packages/infra/src/env.ts`) fails fast on invalid
@@ -34,6 +51,7 @@ configuration in production.
 | `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | no          | Validated as a group when any is set.                                                      |
 | `METRICS_TOKEN`                                                                     | no          | ≥ 16 characters. When unset, `/api/metrics` returns 404.                                   |
 | `RATE_LIMIT_WINDOW_MS` / `RATE_LIMIT_MAX` / `RATE_LIMIT_ANON_MAX`                   | no          | Defaults 60000 ms, 120 requests per principal, 300 per client IP.                          |
+| `WORKER_METRICS_PORT`                                                               | no          | Worker ops server port, default 9464. Set to 0 to disable.                                 |
 | `SUPPLIER_DIRECTORY_URL` / `SUPPLIER_DIRECTORY_TOKEN`                               | no          | External supplier directory adapter; token required with URL.                              |
 | `INNGEST_ENABLED`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`                       | no          | When enabled outside `INNGEST_DEV=1`, both keys are required.                              |
 
@@ -72,12 +90,14 @@ automatically.
 
 ## Health and observability
 
-| Endpoint                    | Auth                                   | Purpose                                                                                                                                                   |
-| --------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/health`           | none                                   | Liveness: process responds. Never fails on dependencies.                                                                                                  |
-| `GET /api/ready`            | none                                   | Readiness: DB ping, required tables, object-store writability, `schemaVersion`, queue summary. Returns 503 with `status: "not_ready"` when a check fails. |
-| `GET /api/metrics`          | `Authorization: Bearer $METRICS_TOKEN` | Structured JSON metrics. 404 when no token is configured.                                                                                                 |
-| `GET /api/v1/pilot-metrics` | admin session                          | Business/pilot metrics per tenant.                                                                                                                        |
+| Endpoint                     | Auth                                   | Purpose                                                                                                                                                   |
+| ---------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/health`            | none                                   | Liveness: process responds. Never fails on dependencies.                                                                                                  |
+| `GET /api/ready`             | none                                   | Readiness: DB ping, required tables, object-store writability, `schemaVersion`, queue summary. Returns 503 with `status: "not_ready"` when a check fails. |
+| `GET /api/metrics`           | `Authorization: Bearer $METRICS_TOKEN` | Structured JSON metrics. 404 when no token is configured.                                                                                                 |
+| `GET :9464/health` (worker)  | none                                   | Worker liveness, last loop timestamp, queue counts. 503 when the loop is stale.                                                                           |
+| `GET :9464/metrics` (worker) | `Authorization: Bearer $METRICS_TOKEN` | Worker metrics, queue and process data. 404 when no token is configured.                                                                                  |
+| `GET /api/v1/pilot-metrics`  | admin session                          | Business/pilot metrics per tenant.                                                                                                                        |
 
 Logs are single-line JSON with `timestamp`, `level`, `message`, and
 `correlationId` where available. Sensitive keys (bank details, tokens, e-mail,

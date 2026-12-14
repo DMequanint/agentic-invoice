@@ -86,14 +86,14 @@ describe("guarded email intake", () => {
     ).toThrow(expect.objectContaining({ code: "FORBIDDEN" }));
   });
 
-  it("accepts mail from an allowlisted sender and deduplicates by message id", () => {
+  it("accepts mail from an allowlisted sender and deduplicates by message id", async () => {
     registerEmailSender(context, {
       principal: admin,
       pattern: "muster.example",
       correlationId: "corr-sender",
     });
     const mail = payload();
-    const first = processEmailIntake(context, {
+    const first = await processEmailIntake(context, {
       tenantId,
       payload: mail,
       correlationId: "corr-mail-1",
@@ -103,7 +103,7 @@ describe("guarded email intake", () => {
     expect(first.intake.status).toBe("accepted");
     expect(context.repos.jobs.findByDocumentId(tenantId, first.document.id)).not.toBeNull();
 
-    const second = processEmailIntake(context, {
+    const second = await processEmailIntake(context, {
       tenantId,
       payload: mail,
       correlationId: "corr-mail-2",
@@ -113,14 +113,14 @@ describe("guarded email intake", () => {
     expect(context.repos.documents.list(tenantId)).toHaveLength(1);
   });
 
-  it("rejects mail from an unverified sender and records the attempt", () => {
-    expect(() =>
+  it("rejects mail from an unverified sender and records the attempt", async () => {
+    await expect(
       processEmailIntake(context, {
         tenantId,
         payload: payload({ sender: "angreifer@evil.example" }),
         correlationId: "corr-mail-unverified",
       }),
-    ).toThrow(expect.objectContaining({ code: "BAD_REQUEST" }));
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(context.repos.documents.list(tenantId)).toHaveLength(0);
     const intakes = context.repos.emailIntakes.list(tenantId);
     expect(intakes).toHaveLength(1);
@@ -128,14 +128,14 @@ describe("guarded email intake", () => {
     expect(intakes[0]!.rejectionCode).toBe("sender_not_verified");
   });
 
-  it("rejects oversized attachments before storing them", () => {
+  it("rejects oversized attachments before storing them", async () => {
     registerEmailSender(context, {
       principal: admin,
       pattern: "@muster.example",
       correlationId: "corr-sender",
     });
     const oversized = Buffer.alloc(5 * 1024 * 1024 + 1, 32).toString("base64");
-    expect(() =>
+    await expect(
       processEmailIntake(context, {
         tenantId,
         payload: payload({
@@ -147,7 +147,7 @@ describe("guarded email intake", () => {
         }),
         correlationId: "corr-mail-oversized",
       }),
-    ).toThrow(expect.objectContaining({ code: "FILE_TOO_LARGE" }));
+    ).rejects.toThrow(expect.objectContaining({ code: "FILE_TOO_LARGE" }));
     expect(context.repos.documents.list(tenantId)).toHaveLength(0);
   });
 

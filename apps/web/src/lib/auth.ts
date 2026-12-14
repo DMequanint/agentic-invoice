@@ -9,6 +9,8 @@ import Database from "better-sqlite3";
 import { nextCookies } from "better-auth/next-js";
 import { organization } from "better-auth/plugins";
 import { ac, roles } from "@/lib/permissions";
+import { passwordResetEmail, sendAuthEmail, verificationEmail } from "@/lib/auth-email";
+import { localeFromRequest } from "@/lib/i18n";
 
 const AUTH_SCHEMA = `
 CREATE TABLE IF NOT EXISTS user (
@@ -116,6 +118,8 @@ if (!sessionColumns.some((column) => column.name === "activeOrganizationId")) {
 const isProduction = process.env.NODE_ENV === "production";
 const developmentSecret = "local-development-secret-change-me-0123456789";
 const baseURL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+const emailDeliveryConfigured = Boolean(process.env.AUTH_EMAIL_WEBHOOK_URL);
+const requireEmailVerification = process.env.AUTH_REQUIRE_EMAIL_VERIFICATION === "true";
 
 function trustedOrigins(): string[] {
   const configured = (process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "")
@@ -135,6 +139,22 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 12,
     maxPasswordLength: 128,
+    requireEmailVerification,
+    resetPasswordTokenExpiresIn: 60 * 30,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }, request) => {
+      const locale = request ? localeFromRequest(request) : "de";
+      await sendAuthEmail({ to: user.email, ...passwordResetEmail(locale, url) });
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: emailDeliveryConfigured,
+    autoSignInAfterVerification: true,
+    expiresIn: 60 * 60 * 24,
+    sendVerificationEmail: async ({ user, url }, request) => {
+      const locale = request ? localeFromRequest(request) : "de";
+      await sendAuthEmail({ to: user.email, ...verificationEmail(locale, url) });
+    },
   },
   session: {
     expiresIn: 60 * 60 * 24 * 7,

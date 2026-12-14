@@ -24,7 +24,7 @@ export const POST = route(async (context, request) => {
     throw badRequestError("error.document.noFile", {}, {}, context.locale);
   }
   const buffer = Buffer.from(await file.arrayBuffer());
-  const result = submitDocument(context.services, {
+  const result = await submitDocument(context.services, {
     principal: context.principal,
     filename: file.name,
     mimeType: file.type || "application/octet-stream",

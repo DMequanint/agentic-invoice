@@ -88,6 +88,27 @@ export function validateEnvironment(env: Record<string, string | undefined>): En
     }
   }
 
+  if (
+    present(env.AUTH_REQUIRE_EMAIL_VERIFICATION) &&
+    !["true", "false"].includes(env.AUTH_REQUIRE_EMAIL_VERIFICATION)
+  ) {
+    error("AUTH_REQUIRE_EMAIL_VERIFICATION", 'must be "true" or "false"');
+  }
+  if (present(env.AUTH_EMAIL_WEBHOOK_URL)) {
+    if (!isValidUrl(env.AUTH_EMAIL_WEBHOOK_URL)) {
+      error("AUTH_EMAIL_WEBHOOK_URL", "must be a valid http(s) URL");
+    }
+  } else if (production) {
+    if (env.AUTH_REQUIRE_EMAIL_VERIFICATION === "true") {
+      error("AUTH_EMAIL_WEBHOOK_URL", "is required when AUTH_REQUIRE_EMAIL_VERIFICATION=true");
+    } else {
+      warning("AUTH_EMAIL_WEBHOOK_URL", "not set; verification and reset emails are disabled");
+    }
+  }
+  if (present(env.AUTH_EMAIL_WEBHOOK_TOKEN) && !present(env.AUTH_EMAIL_WEBHOOK_URL)) {
+    error("AUTH_EMAIL_WEBHOOK_TOKEN", "requires AUTH_EMAIL_WEBHOOK_URL");
+  }
+
   if (env.INNGEST_ENABLED === "true") {
     const devMode = env.INNGEST_DEV === "1";
     for (const key of ["INNGEST_EVENT_KEY", "INNGEST_SIGNING_KEY"]) {
@@ -134,7 +155,12 @@ export function validateEnvironment(env: Record<string, string | undefined>): En
     error("METRICS_TOKEN", "must be at least 16 characters");
   }
 
-  for (const key of ["RATE_LIMIT_WINDOW_MS", "RATE_LIMIT_MAX", "RATE_LIMIT_ANON_MAX"]) {
+  for (const key of [
+    "RATE_LIMIT_WINDOW_MS",
+    "RATE_LIMIT_MAX",
+    "RATE_LIMIT_ANON_MAX",
+    "WORKER_METRICS_PORT",
+  ]) {
     if (present(env[key]) && !positiveInteger(env[key])) {
       error(key, "must be a positive integer");
     }

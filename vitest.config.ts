@@ -1,6 +1,12 @@
+import { join } from "node:path";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      "@": join(process.cwd(), "apps/web/src"),
+    },
+  },
   test: {
     globals: true,
     environment: "node",
@@ -10,8 +16,14 @@ export default defineConfig({
     hookTimeout: 30000,
     coverage: {
       provider: "v8",
-      reporter: ["text", "html"],
+      reporter: ["text", "html", "json-summary"],
       include: ["packages/*/src/**/*.ts"],
+      thresholds: {
+        statements: 85,
+        branches: 72,
+        functions: 78,
+        lines: 85,
+      },
     },
   },
 });

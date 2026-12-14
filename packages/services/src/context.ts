@@ -1,8 +1,8 @@
 import { BoundedAssistant, DeterministicStubProvider, type ModelProvider } from "@invoice/ai";
 import {
+  createObjectStoreFromEnv,
   createRepositories,
   getDatabase,
-  getObjectStore,
   type Database,
   type ObjectStore,
   type Repositories,
@@ -37,7 +37,7 @@ export function createServiceContext(options: ServiceContextOptions = {}): Servi
   return {
     db,
     repos,
-    store: options.store ?? getObjectStore(),
+    store: options.store ?? createObjectStoreFromEnv(),
     assistant: new BoundedAssistant(options.provider ?? new DeterministicStubProvider()),
     pipeline: options.pipeline ?? defaultProcessingPipeline(),
     supplierDirectory: options.supplierDirectory ?? createSupplierDirectoryAdapter(db, repos),
