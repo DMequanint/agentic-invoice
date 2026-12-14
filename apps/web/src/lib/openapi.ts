@@ -233,6 +233,20 @@ const ENDPOINTS: Endpoint[] = [
     flags: { json: true },
   },
   { method: "GET", path: "/pilot-metrics", summary: "Get tenant pilot metrics" },
+  { method: "GET", path: "/operations/jobs", summary: "List open processing jobs" },
+  {
+    method: "POST",
+    path: "/operations/jobs/{id}/retry",
+    summary: "Retry a dead-letter job",
+    flags: { idempotency: true },
+  },
+  {
+    method: "POST",
+    path: "/operations/approvals/{id}/revoke",
+    summary: "Revoke a pending approval",
+    flags: { idempotency: true, json: true },
+  },
+  { method: "GET", path: "/operations/actions", summary: "List registered actions" },
 ];
 
 const QUERY_PARAMETERS: Record<string, string[]> = {

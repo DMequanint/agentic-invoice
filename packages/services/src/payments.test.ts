@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { asUUID, isValidIban, type Principal } from "@invoice/domain";
 import { DEV_TENANT_ID, Database, LocalObjectStore } from "@invoice/infra";
 import {
@@ -31,11 +31,19 @@ const fixture = readFileSync(join(process.cwd(), "fixtures", "invoices", "valid-
 
 let context: ServiceContext;
 let database: Database;
+let exportDir: string;
 let counter = 0;
 const key = (prefix: string): string => `${prefix}-${(counter += 1)}`;
 
 beforeEach(() => {
   counter = 0;
+  exportDir = join(
+    tmpdir(),
+    "agentic-invoice-tests",
+    String(process.pid),
+    `export-${Math.random()}`,
+  );
+  vi.stubEnv("PAYMENT_EXPORT_DIR", exportDir);
   const root = join(
     tmpdir(),
     "agentic-invoice-tests",
@@ -50,6 +58,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
+  rmSync(exportDir, { recursive: true, force: true });
   database.close();
 });
 
@@ -135,6 +145,10 @@ describe("payment preparation", () => {
     expect(exported.fileContent).toContain("pain.001");
     expect(exported.fileContent).toContain(line.remittanceInformation);
     expect(exported.exportRecord.channel).toBe("bank_portal_file");
+    expect(exported.exportRecord.externalRef).toMatch(/^file:/);
+    const artifact = join(exportDir, exported.exportRecord.externalRef.slice("file:".length));
+    expect(existsSync(artifact)).toBe(true);
+    expect(readFileSync(artifact, "utf8")).toBe(exported.fileContent);
     const replayed = exportPaymentProposal(context, {
       principal: approver,
       proposalId: created.proposal.id,

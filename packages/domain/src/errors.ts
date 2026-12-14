@@ -55,6 +55,8 @@ export const ERROR_CATALOGS = defineCatalogs({
     "error.cursor.invalid": "Ungültiger Cursor",
     "error.finding.notFound": "Finding nicht gefunden",
     "error.job.notFound": "Job nicht gefunden",
+    "error.job.notDeadLetter":
+      "Nur fehlgeschlagene Jobs (Dead Letter) können erneut ausgeführt werden",
     "error.outbox.notFound": "Ausgangseintrag konnte nicht geladen werden",
     "error.proposal.kindRequired": "kind ist erforderlich",
     "error.proposal.unknownAction": "Unbekannte Aktion",
@@ -69,6 +71,7 @@ export const ERROR_CATALOGS = defineCatalogs({
     "error.approval.alreadyDecided": "Freigabe wurde bereits entschieden",
     "error.approval.alreadyDecidedLong": "Diese Freigabe wurde bereits entschieden",
     "error.approval.expired": "Freigabe ist abgelaufen",
+    "error.approval.notRevocable": "Nur offene Freigaben können widerrufen werden",
     "error.approval.stale": "Die Freigabe bezieht sich nicht mehr auf die aktuelle Aktion",
     "error.approval.selfApproval": "Die erstellende Person darf nicht selbst freigeben",
     "error.approval.policyVersionMismatch":
@@ -179,6 +182,7 @@ export const ERROR_CATALOGS = defineCatalogs({
     "error.cursor.invalid": "Invalid cursor",
     "error.finding.notFound": "Finding not found",
     "error.job.notFound": "Job not found",
+    "error.job.notDeadLetter": "Only dead-letter jobs can be retried",
     "error.outbox.notFound": "Outbox entry could not be loaded",
     "error.proposal.kindRequired": "kind is required",
     "error.proposal.unknownAction": "Unknown action",
@@ -192,6 +196,7 @@ export const ERROR_CATALOGS = defineCatalogs({
     "error.approval.alreadyDecided": "Approval has already been decided",
     "error.approval.alreadyDecidedLong": "This approval has already been decided",
     "error.approval.expired": "Approval has expired",
+    "error.approval.notRevocable": "Only pending approvals can be revoked",
     "error.approval.stale": "The approval no longer refers to the current action",
     "error.approval.selfApproval": "The creator may not approve their own proposal",
     "error.approval.policyVersionMismatch":
@@ -293,6 +298,7 @@ export const ERROR_CATALOGS = defineCatalogs({
     "error.cursor.invalid": "Curseur invalide",
     "error.finding.notFound": "Constat introuvable",
     "error.job.notFound": "Tâche introuvable",
+    "error.job.notDeadLetter": "Seules les tâches en échec définitif peuvent être relancées",
     "error.outbox.notFound": "Entrée de la boîte de sortie introuvable",
     "error.proposal.kindRequired": "kind est requis",
     "error.proposal.unknownAction": "Action inconnue",
@@ -307,6 +313,7 @@ export const ERROR_CATALOGS = defineCatalogs({
     "error.approval.alreadyDecided": "L'approbation a déjà été décidée",
     "error.approval.alreadyDecidedLong": "Cette approbation a déjà été décidée",
     "error.approval.expired": "L'approbation a expiré",
+    "error.approval.notRevocable": "Seules les validations en attente peuvent être révoquées",
     "error.approval.stale": "L'approbation ne correspond plus à l'action actuelle",
     "error.approval.selfApproval": "Le créateur ne peut pas approuver sa propre proposition",
     "error.approval.policyVersionMismatch":

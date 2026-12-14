@@ -1,11 +1,14 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asUUID, newUUID, type AuditEvent } from "@invoice/domain";
+import { Database, IdempotencyRepository } from "@invoice/infra";
 import { PostgresAuditRepository } from "./postgres-audit-repository";
+import { PostgresIdempotencyRepository } from "./postgres-idempotency-repository";
 
 const tenantId = asUUID("10000000-0000-4000-8000-000000000001");
 
@@ -78,5 +81,48 @@ describe("Postgres via Prisma over the PGlite wire protocol", () => {
 
   it("enforces schema constraints through the Postgres client", async () => {
     await expect(client.document.create({ data: { id: "broken" } as never })).rejects.toThrow();
+  });
+});
+
+describe("idempotency repository parity", () => {
+  it("matches SQLite semantics on Postgres", async () => {
+    const root = mkdtempSync(join(tmpdir(), "agentic-invoice-parity-"));
+    const sqliteDatabase = new Database(join(root, "test.db"), { synchronous: "OFF" });
+    try {
+      const sqlite = new IdempotencyRepository(sqliteDatabase);
+      const postgres = new PostgresIdempotencyRepository(client);
+      const tenant = newUUID();
+      const response = { ok: true, nested: { value: 2 } };
+
+      sqlite.put(tenant, "documents", "k1", response);
+      await postgres.put(tenant, "documents", "k1", response);
+      expect(sqlite.get(tenant, "documents", "k1")).toEqual(response);
+      expect(await postgres.get(tenant, "documents", "k1")).toEqual(response);
+      expect(sqlite.get(tenant, "documents", "missing")).toBeNull();
+      expect(await postgres.get(tenant, "documents", "missing")).toBeNull();
+
+      expect(() => sqlite.put(tenant, "documents", "k1", { ok: false })).toThrow();
+      await expect(postgres.put(tenant, "documents", "k1", { ok: false })).rejects.toThrow();
+
+      const cutoff = new Date(Date.now() - 30 * 86_400_000).toISOString();
+      const old = new Date(Date.now() - 90 * 86_400_000);
+      sqliteDatabase
+        .prepare("UPDATE idempotency SET created_at = ? WHERE key = 'k1'")
+        .run(old.toISOString());
+      await client.idempotency.update({
+        where: { tenantId_scope_key: { tenantId: tenant, scope: "documents", key: "k1" } },
+        data: { createdAt: old },
+      });
+
+      expect(sqlite.countOlderThan(cutoff)).toBe(1);
+      expect(await postgres.countOlderThan(cutoff)).toBe(1);
+      expect(sqlite.deleteOlderThan(cutoff)).toEqual([tenant]);
+      expect(await postgres.deleteOlderThan(cutoff)).toEqual([tenant]);
+      expect(sqlite.get(tenant, "documents", "k1")).toBeNull();
+      expect(await postgres.get(tenant, "documents", "k1")).toBeNull();
+    } finally {
+      sqliteDatabase.close();
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

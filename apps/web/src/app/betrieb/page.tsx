@@ -1,9 +1,15 @@
 import { getLabels, localeTag, type Locale } from "@invoice/domain";
-import { getPilotMetrics, getServiceContext, listEmailIntakes } from "@invoice/services";
+import {
+  getPilotMetrics,
+  getServiceContext,
+  listEmailIntakes,
+  listOperationsJobs,
+} from "@invoice/services";
 import { pagePrincipal } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import { getServerLocale } from "@/lib/i18n";
 import { uiTranslator } from "@/lib/locale-messages";
+import { RetryJobButton } from "@/components/retry-job-button";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +51,10 @@ export default async function OperationsPage() {
 
   const metrics = getPilotMetrics(getServiceContext(), principal.tenantId, "page-betrieb");
   const emailIntakes = listEmailIntakes(getServiceContext(), principal, 10);
+  const deadLetterJobs = listOperationsJobs(getServiceContext(), principal, {
+    status: "dead_letter",
+    limit: 20,
+  });
 
   return (
     <>
@@ -233,6 +243,40 @@ export default async function OperationsPage() {
                   </td>
                   <td className="small">{entry.rejectionCode ?? "—"}</td>
                   <td className="small evidence">{entry.documentId?.slice(0, 8) ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <h2>{t("operations.jobsTitle")}</h2>
+      <div className="card">
+        {deadLetterJobs.items.length === 0 ? (
+          <p className="muted">{t("operations.jobsEmpty")}</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{t("operations.jobId")}</th>
+                <th scope="col">{t("operations.jobDocument")}</th>
+                <th scope="col">{t("operations.jobAttempts")}</th>
+                <th scope="col">{t("operations.jobLastError")}</th>
+                <th scope="col">{t("operations.jobCreated")}</th>
+                <th scope="col">{t("operations.jobAction")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {deadLetterJobs.items.map((job) => (
+                <tr key={job.id}>
+                  <td className="small evidence">{job.id.slice(0, 8)}</td>
+                  <td className="small evidence">{job.documentId.slice(0, 8)}</td>
+                  <td>{job.attempts}</td>
+                  <td className="small">{job.lastError?.slice(0, 120) ?? "—"}</td>
+                  <td className="small">{formatDateTime(job.createdAt, locale)}</td>
+                  <td>
+                    <RetryJobButton jobId={job.id} />
+                  </td>
                 </tr>
               ))}
             </tbody>

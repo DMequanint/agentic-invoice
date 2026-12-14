@@ -23,12 +23,16 @@
     "db:studio": "pnpm --filter @invoice/data db:studio",
     "inngest:dev": "inngest dev -u http://localhost:3000/api/inngest",
     "retention": "pnpm --filter @invoice/worker retention",
-    "backup": "pnpm --filter @invoice/worker backup"
+    "backup": "pnpm --filter @invoice/worker backup",
+    "test:e2e": "playwright test",
+    "encrypt-fields": "pnpm --filter @invoice/worker encrypt-fields",
+    "maintenance": "pnpm --filter @invoice/worker maintenance"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.0",
     "@electric-sql/pglite-socket": "^0.3.0",
     "@eslint/js": "^9.18.0",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^22.13.0",
     "@vitest/coverage-v8": "3.2.7",
     "eslint": "^9.18.0",

@@ -5,6 +5,7 @@ export * from "./cases";
 export * from "./summaries";
 export * from "./metrics";
 export * from "./retention";
+export * from "./operations";
 export * from "./action-policy";
 export * from "./action-execution";
 export * from "./action-control";

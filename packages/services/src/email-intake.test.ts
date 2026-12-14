@@ -219,6 +219,32 @@ describe("guarded email intake", () => {
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
+  it("accepts a PDF attachment with embedded structured XML", async () => {
+    registerEmailSender(context, {
+      principal: admin,
+      pattern: "@muster.example",
+      correlationId: "corr-sender",
+    });
+    const pdf = Buffer.concat([
+      Buffer.from(`%PDF-1.7\n1 0 obj\n<< /Length ${fixture.length} >>\nstream\n`),
+      fixture,
+      Buffer.from("\nendstream\nendobj\n%%EOF\n"),
+    ]);
+    const result = await processEmailIntake(context, {
+      tenantId,
+      payload: payload({
+        attachment: {
+          filename: "rechnung.pdf",
+          mimeType: "application/pdf",
+          contentBase64: pdf.toString("base64"),
+        },
+      }),
+      correlationId: "corr-pdf",
+    });
+    expect(result.intake.status).toBe("accepted");
+    expect(result.document.mimeType).toBe("application/pdf");
+  });
+
   it("only lets admins manage the sender allowlist", () => {
     expect(() =>
       registerEmailSender(context, {

@@ -8,3 +8,5 @@ export * from "./metrics";
 export * from "./env";
 export * from "./tracing";
 export * from "./backup";
+export * from "./field-encryption";
+export * from "./field-migration";

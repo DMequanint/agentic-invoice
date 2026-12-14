@@ -35,11 +35,17 @@ export function UploadForm() {
         error?: { message?: string };
       };
       if (!response.ok) throw new Error(json.error?.message ?? t("upload.failed"));
-      setResult(json);
-      await fetch(`/api/v1/documents/${json.document.id}/process`, {
+      const processed = await fetch(`/api/v1/documents/${json.document.id}/process`, {
         method: "POST",
         headers: { "x-locale": locale },
       });
+      if (!processed.ok) {
+        const processJson = (await processed.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
+        throw new Error(processJson?.error?.message ?? t("upload.processingFailed"));
+      }
+      setResult(json);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("common.unexpectedError"));
     } finally {

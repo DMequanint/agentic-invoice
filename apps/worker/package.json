@@ -8,7 +8,9 @@
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "retention": "tsx src/retention.ts",
-    "backup": "tsx src/backup.ts"
+    "backup": "tsx src/backup.ts",
+    "encrypt-fields": "tsx src/encrypt-fields.ts",
+    "maintenance": "tsx src/maintenance.ts"
   },
   "dependencies": {
     "@invoice/ai": "workspace:*",

@@ -35,31 +35,35 @@ For multi-replica deployments, schedule the PostgreSQL/S3 path first (see
   subsidiary-column parity with the runtime schema.
 - Verification: `packages/data/src/postgres.test.ts` runs the migrated
   schema through the real Prisma client against Postgres (PGlite exposed over
-  the wire protocol), and contract-tests the first async repository
-  (`PostgresAuditRepository`).
+  the wire protocol), and contract-tests the ported async repositories
+  (`PostgresAuditRepository`, `PostgresIdempotencyRepository`) against their
+  SQLite counterparts.
 - Current limitation: the service layer still persists domain data to SQLite.
-  Remaining repositories must be ported to the async Prisma interface and the
-  service layer made async before multi-replica web/worker deployments are
-  supported. Do not put production traffic on Postgres until that port lands.
+  The port is deliberately incremental: 30 of 32 repositories remain, and the
+  service layer (225 repository call sites, 43 transaction boundaries) must
+  become async-aware with per-backend transaction semantics before multi-replica
+  web/worker deployments are supported. Do not put production traffic on
+  Postgres until that port lands.
 
 ## Required configuration
 
 Startup validation (`packages/infra/src/env.ts`) fails fast on invalid
 configuration in production.
 
-| Variable                                                                            | Required    | Notes                                                                                      |
-| ----------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------ |
-| `BETTER_AUTH_SECRET`                                                                | yes         | ≥ 32 random characters, not the example placeholder. Rotating it invalidates all sessions. |
-| `BETTER_AUTH_URL`                                                                   | yes         | Public origin, `https://...` outside localhost in production.                              |
-| `BETTER_AUTH_TRUSTED_ORIGINS`                                                       | no          | Comma-separated extra origins (wildcards like `https://*.example.com` allowed).            |
-| `INVOICE_DB_PATH`                                                                   | recommended | SQLite file path; mount it on a persistent volume (`/data/...` in the container image).    |
-| `INVOICE_OBJECT_STORE_PATH`                                                         | recommended | Original-document storage root on the same persistent volume.                              |
-| `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | no          | Validated as a group when any is set.                                                      |
-| `METRICS_TOKEN`                                                                     | no          | ≥ 16 characters. When unset, `/api/metrics` returns 404.                                   |
-| `RATE_LIMIT_WINDOW_MS` / `RATE_LIMIT_MAX` / `RATE_LIMIT_ANON_MAX`                   | no          | Defaults 60000 ms, 120 requests per principal, 300 per client IP.                          |
-| `WORKER_METRICS_PORT`                                                               | no          | Worker ops server port, default 9464. Set to 0 to disable.                                 |
-| `SUPPLIER_DIRECTORY_URL` / `SUPPLIER_DIRECTORY_TOKEN`                               | no          | External supplier directory adapter; token required with URL.                              |
-| `INNGEST_ENABLED`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`                       | no          | When enabled outside `INNGEST_DEV=1`, both keys are required.                              |
+| Variable                                                                            | Required    | Notes                                                                                                                                                                                                                       |
+| ----------------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                                                                | yes         | ≥ 32 random characters, not the example placeholder. Rotating it invalidates all sessions.                                                                                                                                  |
+| `BETTER_AUTH_URL`                                                                   | yes         | Public origin, `https://...` outside localhost in production.                                                                                                                                                               |
+| `BETTER_AUTH_TRUSTED_ORIGINS`                                                       | no          | Comma-separated extra origins (wildcards like `https://*.example.com` allowed).                                                                                                                                             |
+| `INVOICE_DB_PATH`                                                                   | recommended | SQLite file path; mount it on a persistent volume (`/data/...` in the container image).                                                                                                                                     |
+| `INVOICE_OBJECT_STORE_PATH`                                                         | recommended | Original-document storage root on the same persistent volume.                                                                                                                                                               |
+| `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | no          | Validated as a group when any is set.                                                                                                                                                                                       |
+| `FIELD_ENCRYPTION_KEY`                                                              | no          | 32 base64-encoded bytes (`openssl rand -base64 32`). Encrypts supplier IBAN/BIC and trusted-contact values at rest. Backfill existing rows with `pnpm encrypt-fields`; losing the key makes encrypted fields unrecoverable. |
+| `METRICS_TOKEN`                                                                     | no          | ≥ 16 characters. When unset, `/api/metrics` returns 404.                                                                                                                                                                    |
+| `RATE_LIMIT_WINDOW_MS` / `RATE_LIMIT_MAX` / `RATE_LIMIT_ANON_MAX`                   | no          | Defaults 60000 ms, 120 requests per principal, 300 per client IP.                                                                                                                                                           |
+| `WORKER_METRICS_PORT`                                                               | no          | Worker ops server port, default 9464. Set to 0 to disable.                                                                                                                                                                  |
+| `SUPPLIER_DIRECTORY_URL` / `SUPPLIER_DIRECTORY_TOKEN`                               | no          | External supplier directory adapter; token required with URL.                                                                                                                                                               |
+| `INNGEST_ENABLED`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`                       | no          | When enabled outside `INNGEST_DEV=1`, both keys are required.                                                                                                                                                               |
 
 Secrets belong in the deployment secret store, never in the image or the
 repository.
@@ -139,6 +143,21 @@ scrape_configs:
 ```
 
 JSON is the default format when `format` is omitted.
+
+Import `ops/grafana/agentic-invoice.dashboard.json` into Grafana (select the
+Prometheus data source when prompted). It charts request rate, 5xx ratio,
+p95 latency, 429s, queue depth, worker loop age, processed jobs, dead letters,
+and RSS.
+
+### Scheduled maintenance
+
+`docker compose` runs a `maintenance` service that executes `pnpm maintenance`
+every `MAINTENANCE_INTERVAL_SECONDS` (default daily): the retention sweep and a
+backup with retention. Without containers, schedule the same command:
+
+```cron
+15 2 * * * cd /srv/agentic-invoice && pnpm maintenance >> /var/log/agentic-invoice-maintenance.log 2>&1
+```
 
 ## Reverse proxy and TLS
 
@@ -245,7 +264,9 @@ After cleanup, re-check readiness and worker logs for processing failures.
 - TLS everywhere; secrets in a secret manager; least-privilege S3/ERP accounts.
 - Data-processing agreement, retention/deletion policy, and subprocessor review
   completed (technical specification §3.11).
-- Backups encrypted and restorable (test a restore).
+- Backups encrypted and restorable (test a restore). Keep
+  `FIELD_ENCRYPTION_KEY` in the secret manager: encrypted supplier fields are
+  unrecoverable without it, and backups inherit that dependency.
 - Metrics endpoint reachable only from the monitoring network.
 - Reverse proxy strips client-supplied forwarding headers.
 - Legal, tax, and security review completed for the target deployment.

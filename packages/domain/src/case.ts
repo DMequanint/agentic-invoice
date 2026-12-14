@@ -70,7 +70,7 @@ export interface ResolutionProposal {
   createdAt: string;
 }
 
-export const APPROVAL_STATUSES = ["pending", "approved", "rejected", "expired"] as const;
+export const APPROVAL_STATUSES = ["pending", "approved", "rejected", "expired", "revoked"] as const;
 export type ApprovalStatus = (typeof APPROVAL_STATUSES)[number];
 
 export interface Approval {

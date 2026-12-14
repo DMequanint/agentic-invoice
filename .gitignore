@@ -13,3 +13,5 @@ out/
 .DS_Store
 *.sarif
 /backups/
+/playwright-report/
+/test-results/

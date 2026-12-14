@@ -51,6 +51,8 @@ export const AUDIT_EVENT_TYPES = {
   ACTION_POLICY_EVALUATED: "action.policy_evaluated",
   ACTION_EXECUTION_RECORDED: "action.execution_recorded",
   APPROVAL_DECIDED: "approval.decided",
+  APPROVAL_REVOKED: "approval.revoked",
+  JOB_RETRIED: "job.retried",
   SUMMARY_GENERATED: "summary.generated",
   SUMMARY_UNAVAILABLE: "summary.unavailable",
   SUPPLIER_REGISTERED: "supplier.registered",

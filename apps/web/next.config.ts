@@ -38,6 +38,11 @@ const nextConfig: NextConfig = {
     "@invoice/processing",
     "@invoice/services",
   ],
+  serverExternalPackages: [
+    "@opentelemetry/sdk-node",
+    "@opentelemetry/exporter-trace-otlp-http",
+    "@opentelemetry/api",
+  ],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

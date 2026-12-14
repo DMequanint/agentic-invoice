@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   AUDIT_EVENT_TYPES,
   PAYMENT_APPROVAL_DECISIONS,
@@ -376,6 +378,8 @@ export function exportPaymentProposal(
   const included = detail.lines.filter((line) => line.status === "included");
   const fileContent = buildSepaReviewFile(detail.proposal, included);
   const fileHash = sha256(fileContent);
+  const exportDirectory = process.env.PAYMENT_EXPORT_DIR;
+  const exportFilename = `${detail.proposal.id}-${fileHash.slice(0, 16)}.xml`;
   const exportRecord: PaymentExport = {
     id: newUUID(),
     tenantId,
@@ -385,8 +389,14 @@ export function exportPaymentProposal(
     fileHash,
     exportedBy: input.principal.userId,
     exportedAt: new Date().toISOString(),
-    externalRef: `local-export:${fileHash.slice(0, 16)}`,
+    externalRef: exportDirectory
+      ? `file:${exportFilename}`
+      : `local-export:${fileHash.slice(0, 16)}`,
   };
+  if (exportDirectory) {
+    mkdirSync(exportDirectory, { recursive: true, mode: 0o700 });
+    writeFileSync(join(exportDirectory, exportFilename), fileContent, { mode: 0o600 });
+  }
   context.db.transaction(() => {
     context.repos.paymentExports.insert(exportRecord);
     context.repos.paymentProposals.update(tenantId, detail.proposal.id, { status: "exported" });

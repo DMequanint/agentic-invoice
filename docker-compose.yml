@@ -41,5 +41,32 @@ services:
     healthcheck:
       disable: true
 
+  maintenance:
+    image: agentic-invoice:latest
+    command:
+      [
+        "sh",
+        "-c",
+        'while true; do pnpm --filter @invoice/worker maintenance || true; sleep "$${MAINTENANCE_INTERVAL_SECONDS:-86400}"; done',
+      ]
+    depends_on:
+      - web
+    environment:
+      NODE_ENV: production
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET is required}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      INVOICE_DB_PATH: /data/agentic-invoice.db
+      INVOICE_OBJECT_STORE_PATH: /data/objects
+      BACKUP_DIR: /data/backups
+      BACKUP_RETENTION: ${BACKUP_RETENTION:-7}
+      RETENTION_IDEMPOTENCY_DAYS: ${RETENTION_IDEMPOTENCY_DAYS:-30}
+      RETENTION_REJECTED_EMAIL_DAYS: ${RETENTION_REJECTED_EMAIL_DAYS:-90}
+      MAINTENANCE_INTERVAL_SECONDS: ${MAINTENANCE_INTERVAL_SECONDS:-86400}
+    volumes:
+      - invoice-data:/data
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+
 volumes:
   invoice-data:

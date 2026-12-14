@@ -1,4 +1,5 @@
 import type { Database } from "./database";
+import { decryptField, encryptField } from "./field-encryption";
 import {
   type UUID,
   type InvoiceDocument,
@@ -712,6 +713,35 @@ export class ApprovalRepository {
       .run(now());
     return Number(result.changes);
   }
+
+  revoke(tenantId: UUID, id: UUID, revokedBy: UUID, reason: string): Approval {
+    return this.db.transaction(() => this.revokeWithinTransaction(tenantId, id, revokedBy, reason));
+  }
+
+  revokeWithinTransaction(tenantId: UUID, id: UUID, revokedBy: UUID, reason: string): Approval {
+    {
+      const existing = this.findById(tenantId, id);
+      if (!existing) throw notFoundError("error.approval.notFound", {}, { approvalId: id });
+      if (existing.status !== "pending") {
+        throw badRequestError("error.approval.notRevocable");
+      }
+      const decidedAt = now();
+      this.db
+        .prepare(
+          `UPDATE approvals SET status = 'revoked', decision = 'rejected', decided_by = ?, reason = ?, decided_at = ?
+           WHERE tenant_id = ? AND id = ?`,
+        )
+        .run(revokedBy, reason, decidedAt, tenantId, id);
+      return {
+        ...existing,
+        status: "revoked",
+        decision: "rejected",
+        decidedBy: revokedBy,
+        reason,
+        decidedAt,
+      };
+    }
+  }
 }
 
 export class AuditRepository {
@@ -1197,8 +1227,8 @@ export class SupplierRepository {
       contactEmail: nullableString(row.contact_email),
       contactPhone: nullableString(row.contact_phone),
       addressLine: nullableString(row.address_line),
-      bankAccountIban: nullableString(row.bank_account_iban),
-      bankAccountBic: nullableString(row.bank_account_bic),
+      bankAccountIban: decryptField(nullableString(row.bank_account_iban)),
+      bankAccountBic: decryptField(nullableString(row.bank_account_bic)),
       version: Number(row.version),
       createdAt: string(row.created_at),
       updatedAt: string(row.updated_at),
@@ -1221,8 +1251,8 @@ export class SupplierRepository {
         supplier.contactEmail,
         supplier.contactPhone,
         supplier.addressLine,
-        supplier.bankAccountIban,
-        supplier.bankAccountBic,
+        encryptField(supplier.bankAccountIban),
+        encryptField(supplier.bankAccountBic),
         supplier.version,
         supplier.createdAt,
         supplier.updatedAt,
@@ -1303,8 +1333,8 @@ export class SupplierRepository {
         next.contactEmail,
         next.contactPhone,
         next.addressLine,
-        next.bankAccountIban,
-        next.bankAccountBic,
+        encryptField(next.bankAccountIban),
+        encryptField(next.bankAccountBic),
         next.updatedAt,
         next.version,
         tenantId,
@@ -1326,7 +1356,7 @@ export class TrustedContactRepository {
       supplierId: string(row.supplier_id) as UUID,
       name: string(row.name),
       channel: string(row.channel) as VerificationChannel,
-      value: string(row.value),
+      value: decryptField(string(row.value)) ?? "",
       active: Number(row.active) === 1,
       establishedAt: string(row.established_at),
       establishedBy: string(row.established_by) as UUID,
@@ -1346,7 +1376,7 @@ export class TrustedContactRepository {
         contact.supplierId,
         contact.name,
         contact.channel,
-        contact.value,
+        encryptField(contact.value),
         contact.active ? 1 : 0,
         contact.establishedAt,
         contact.establishedBy,

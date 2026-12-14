@@ -253,7 +253,7 @@ Absenderprüfung angeboten:
   Rotation macht das alte Token sofort ungültig.
 - Absender müssen gegen eine mandantenbezogene Allowlist passen (`POST /api/v1/email-senders`,
   exakte Adresse, `@domain` oder Domain). Unbekannte Absender werden abgewiesen und auditiert.
-- Akzeptiert wird genau ein XML-Anhang; Größen-, Typ- und Inhaltsprüfungen der bestehenden
+- Akzeptiert wird genau ein XML- oder PDF-Anhang; Größen-, Typ- und Inhaltsprüfungen der bestehenden
   Pipeline gelten unverändert. Duplikate werden über die Message-ID erkannt. Herkunft (Absender,
   Betreff, Empfangszeit, Anhang-Hash) wird protokolliert, der Originalanhang quarantänisiert.
 - Es gibt keine Verarbeitung von HTML-Mailtext als Anweisung und keine Zahlung oder Buchung als
