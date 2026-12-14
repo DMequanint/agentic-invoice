@@ -1,0 +1,37 @@
+{
+  "name": "agentic-invoice",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Invoice exception resolution limited workflow automation (Phase 3) with deterministic validation, explainable evidence, reviewable drafts, versioned action policy, and human-controlled internal outbox writes.",
+  "scripts": {
+    "dev": "pnpm --filter @invoice/web dev",
+    "worker": "pnpm --filter @invoice/worker dev",
+    "build": "pnpm --filter @invoice/web build && pnpm --filter @invoice/worker build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "postinstall": "pnpm --filter @invoice/data exec prisma generate",
+    "db:generate": "pnpm --filter @invoice/data db:generate",
+    "db:migrate": "pnpm --filter @invoice/data db:migrate",
+    "db:deploy": "pnpm --filter @invoice/data db:deploy",
+    "db:studio": "pnpm --filter @invoice/data db:studio",
+    "inngest:dev": "inngest dev -u http://localhost:3000/api/inngest"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "@types/node": "^22.13.0",
+    "eslint": "^9.18.0",
+    "inngest": "^4.27.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.20.0",
+    "vitest": "^3.0.5"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

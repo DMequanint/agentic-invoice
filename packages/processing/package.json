@@ -1,0 +1,18 @@
+{
+  "name": "@invoice/processing",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@invoice/domain": "workspace:*",
+    "fast-xml-parser": "^5.2.5",
+    "zod": "^3.24.2"
+  }
+}
