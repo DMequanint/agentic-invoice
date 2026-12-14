@@ -12,3 +12,4 @@ out/
 /apps/*/data/
 .DS_Store
 *.sarif
+/backups/

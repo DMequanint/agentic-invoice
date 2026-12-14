@@ -58,7 +58,11 @@ export function PaymentActions({ proposalId, status, pendingApprovalId, lines }:
   return (
     <section className="card">
       <h2>{t("paymentActions.title")}</h2>
-      {error && <div className="error-box">{error}</div>}
+      {error && (
+        <div className="error-box" role="alert">
+          {error}
+        </div>
+      )}
       <div className="form-actions">
         {status === "draft" && (
           <button type="button" disabled={busy} onClick={() => call(`${base}/approval-proposals`)}>

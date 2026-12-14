@@ -121,7 +121,11 @@ export function CaseActions({
   return (
     <section className="card">
       <h2>{t("actions.title")}</h2>
-      {error && <div className="error-box">{error}</div>}
+      {error && (
+        <div className="error-box" role="alert">
+          {error}
+        </div>
+      )}
 
       <h3 className="small muted">{t("actions.assignment")}</h3>
       <div className="form-row">

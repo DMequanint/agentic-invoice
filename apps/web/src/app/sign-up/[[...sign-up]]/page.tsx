@@ -39,7 +39,11 @@ export default function SignUpPage() {
       <form className="card auth-card" onSubmit={onSubmit}>
         <h1>{t("auth.signUp.title")}</h1>
         <p className="subtitle">{t("auth.signUp.subtitle")}</p>
-        {error && <div className="error-box">{error}</div>}
+        {error && (
+          <div className="error-box" role="alert">
+            {error}
+          </div>
+        )}
         <div className="form-row">
           <label htmlFor="sign-up-name">{t("auth.signUp.name")}</label>
           <input

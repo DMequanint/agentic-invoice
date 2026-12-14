@@ -85,11 +85,11 @@ export default async function SupplierChangeDetailPage({ params }: Params) {
         <table>
           <thead>
             <tr>
-              <th>{t("supplierChangeDetail.field")}</th>
-              <th>{t("supplierChangeDetail.current")}</th>
-              <th>{t("supplierChangeDetail.proposed")}</th>
-              <th>{t("supplierChangeDetail.source")}</th>
-              <th>{t("supplierChangeDetail.verified")}</th>
+              <th scope="col">{t("supplierChangeDetail.field")}</th>
+              <th scope="col">{t("supplierChangeDetail.current")}</th>
+              <th scope="col">{t("supplierChangeDetail.proposed")}</th>
+              <th scope="col">{t("supplierChangeDetail.source")}</th>
+              <th scope="col">{t("supplierChangeDetail.verified")}</th>
             </tr>
           </thead>
           <tbody>

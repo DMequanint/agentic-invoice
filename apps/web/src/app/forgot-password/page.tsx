@@ -38,9 +38,15 @@ export default function ForgotPasswordPage() {
       <form className="card auth-card" onSubmit={onSubmit}>
         <h1>{t("auth.forgot.title")}</h1>
         <p className="subtitle">{t("auth.forgot.subtitle")}</p>
-        {error && <div className="error-box">{error}</div>}
+        {error && (
+          <div className="error-box" role="alert">
+            {error}
+          </div>
+        )}
         {sent ? (
-          <div className="success-box">{t("auth.forgot.sent")}</div>
+          <div className="success-box" role="status">
+            {t("auth.forgot.sent")}
+          </div>
         ) : (
           <>
             <div className="form-row">

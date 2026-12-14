@@ -36,7 +36,9 @@ export default async function OperationsPage() {
     return (
       <>
         <h1>{t("operations.title")}</h1>
-        <div className="error-box">{t("operations.accessDenied")}</div>
+        <div className="error-box" role="alert">
+          {t("operations.accessDenied")}
+        </div>
       </>
     );
   }
@@ -212,11 +214,11 @@ export default async function OperationsPage() {
           <table>
             <thead>
               <tr>
-                <th>{t("emailIntakes.time")}</th>
-                <th>{t("emailIntakes.senderDomain")}</th>
-                <th>{t("emailIntakes.status")}</th>
-                <th>{t("emailIntakes.reason")}</th>
-                <th>{t("emailIntakes.document")}</th>
+                <th scope="col">{t("emailIntakes.time")}</th>
+                <th scope="col">{t("emailIntakes.senderDomain")}</th>
+                <th scope="col">{t("emailIntakes.status")}</th>
+                <th scope="col">{t("emailIntakes.reason")}</th>
+                <th scope="col">{t("emailIntakes.document")}</th>
               </tr>
             </thead>
             <tbody>

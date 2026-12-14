@@ -102,7 +102,11 @@ export function SupplierChangeActions({
   return (
     <section className="card">
       <h2>{t("supplierActions.title")}</h2>
-      {error && <div className="error-box">{error}</div>}
+      {error && (
+        <div className="error-box" role="alert">
+          {error}
+        </div>
+      )}
 
       {canVerify && (
         <>

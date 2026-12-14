@@ -62,12 +62,12 @@ export default async function CasesPage({ searchParams }: { searchParams: Search
         <table>
           <thead>
             <tr>
-              <th>{t("cases.case")}</th>
-              <th>{t("cases.supplier")}</th>
-              <th>{t("cases.amount")}</th>
-              <th>{t("cases.reason")}</th>
-              <th>{t("cases.status")}</th>
-              <th>{t("cases.age")}</th>
+              <th scope="col">{t("cases.case")}</th>
+              <th scope="col">{t("cases.supplier")}</th>
+              <th scope="col">{t("cases.amount")}</th>
+              <th scope="col">{t("cases.reason")}</th>
+              <th scope="col">{t("cases.status")}</th>
+              <th scope="col">{t("cases.age")}</th>
             </tr>
           </thead>
           <tbody>

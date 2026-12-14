@@ -77,7 +77,11 @@ export function SupplierChangeCreateForm({ suppliers }: { suppliers: SupplierOpt
   return (
     <section className="card">
       <h2>{t("supplierChangeForm.title")}</h2>
-      {error && <div className="error-box">{error}</div>}
+      {error && (
+        <div className="error-box" role="alert">
+          {error}
+        </div>
+      )}
       <div className="form-row">
         <select value={supplierId} onChange={(event) => setSupplierId(event.target.value)}>
           {suppliers.map((supplier) => (

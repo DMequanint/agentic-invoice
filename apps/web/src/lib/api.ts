@@ -11,13 +11,14 @@ import {
   type Principal,
   type UUID,
 } from "@invoice/domain";
-import { logger, newCorrelationId } from "@invoice/infra";
+import { SpanStatusCode } from "@opentelemetry/api";
+import { logger, newCorrelationId, withSpan } from "@invoice/infra";
 import { getServiceContext, type ServiceContext } from "@invoice/services";
 import { betterPrincipal } from "@/lib/auth";
 import { localeFromRequest } from "@/lib/i18n";
 import { FixedWindowRateLimiter, clientKey } from "@/lib/rate-limit";
 import { readJsonObject } from "@/lib/request-body";
-import { recordHttpRequest } from "@/lib/route-metrics";
+import { recordHttpRequest, routeTemplate } from "@/lib/route-metrics";
 
 export const runtime = "nodejs";
 
@@ -147,27 +148,33 @@ export function route<T extends unknown[]>(
 ) {
   return async (request: Request, ...args: T): Promise<NextResponse> => {
     const started = performance.now();
+    const pathname = new URL(request.url).pathname;
+    const method = request.method.toUpperCase();
     let context: RequestContext | undefined;
-    let response: NextResponse;
-    try {
-      enforceRateLimit(anonymousLimiter, clientKey(request), localeFromRequest(request));
-      context = await requestContext(request);
-      enforceRateLimit(
-        principalLimiter,
-        `${context.principal.tenantId}:${context.principal.userId}`,
-        context.locale,
-      );
-      const result = await handler(context, request, ...args);
-      response = respond(context.correlationId, result ?? null, status);
-    } catch (error) {
-      response = failure(context?.correlationId ?? newCorrelationId(), error, context?.locale);
-    }
-    recordHttpRequest(
-      request.method,
-      new URL(request.url).pathname,
-      response.status,
-      performance.now() - started,
+    let response: NextResponse | undefined;
+    await withSpan(
+      `${method} ${routeTemplate(pathname)}`,
+      { "http.request.method": method, "url.path": pathname },
+      async (span) => {
+        try {
+          enforceRateLimit(anonymousLimiter, clientKey(request), localeFromRequest(request));
+          context = await requestContext(request);
+          span.setAttribute("tenant.id", context.principal.tenantId);
+          enforceRateLimit(
+            principalLimiter,
+            `${context.principal.tenantId}:${context.principal.userId}`,
+            context.locale,
+          );
+          const result = await handler(context, request, ...args);
+          response = respond(context.correlationId, result ?? null, status);
+        } catch (error) {
+          response = failure(context?.correlationId ?? newCorrelationId(), error, context?.locale);
+        }
+        span.setAttribute("http.response.status_code", response.status);
+        if (response.status >= 500) span.setStatus({ code: SpanStatusCode.ERROR });
+      },
     );
-    return response;
+    recordHttpRequest(method, pathname, response!.status, performance.now() - started);
+    return response!;
   };
 }

@@ -88,11 +88,10 @@ export function validateEnvironment(env: Record<string, string | undefined>): En
     }
   }
 
-  if (
-    present(env.AUTH_REQUIRE_EMAIL_VERIFICATION) &&
-    !["true", "false"].includes(env.AUTH_REQUIRE_EMAIL_VERIFICATION)
-  ) {
-    error("AUTH_REQUIRE_EMAIL_VERIFICATION", 'must be "true" or "false"');
+  for (const key of ["AUTH_REQUIRE_EMAIL_VERIFICATION", "EMAIL_REQUIRE_SENDER_AUTH"]) {
+    if (present(env[key]) && !["true", "false"].includes(env[key])) {
+      error(key, 'must be "true" or "false"');
+    }
   }
   if (present(env.AUTH_EMAIL_WEBHOOK_URL)) {
     if (!isValidUrl(env.AUTH_EMAIL_WEBHOOK_URL)) {
@@ -115,6 +114,10 @@ export function validateEnvironment(env: Record<string, string | undefined>): En
   }
   if (present(env.AI_TIMEOUT_MS) && !positiveInteger(env.AI_TIMEOUT_MS)) {
     error("AI_TIMEOUT_MS", "must be a positive integer");
+  }
+
+  if (present(env.OTEL_EXPORTER_OTLP_ENDPOINT) && !isValidUrl(env.OTEL_EXPORTER_OTLP_ENDPOINT)) {
+    error("OTEL_EXPORTER_OTLP_ENDPOINT", "must be a valid http(s) URL");
   }
 
   if (env.INNGEST_ENABLED === "true") {

@@ -54,9 +54,13 @@ export function UploadForm() {
 
       <div className="notice">{t("upload.notice")}</div>
 
-      {error && <div className="error-box">{error}</div>}
+      {error && (
+        <div className="error-box" role="alert">
+          {error}
+        </div>
+      )}
       {result && (
-        <div className="success-box">
+        <div className="success-box" role="status">
           {t("upload.success", {
             filename: result.document.originalFilename,
             suffix: result.replayed ? t("upload.alreadyKnown") : "",

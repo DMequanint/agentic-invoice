@@ -32,12 +32,12 @@ export default async function PaymentsPage() {
         <table>
           <thead>
             <tr>
-              <th>{t("payments.proposal")}</th>
-              <th>{t("payments.status")}</th>
-              <th>{t("payments.currency")}</th>
-              <th>{t("payments.lines")}</th>
-              <th>{t("payments.total")}</th>
-              <th>{t("payments.created")}</th>
+              <th scope="col">{t("payments.proposal")}</th>
+              <th scope="col">{t("payments.status")}</th>
+              <th scope="col">{t("payments.currency")}</th>
+              <th scope="col">{t("payments.lines")}</th>
+              <th scope="col">{t("payments.total")}</th>
+              <th scope="col">{t("payments.created")}</th>
             </tr>
           </thead>
           <tbody>

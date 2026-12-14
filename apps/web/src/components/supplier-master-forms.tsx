@@ -64,8 +64,16 @@ export function SupplierMasterForms({ suppliers }: { suppliers: SupplierOption[]
     <section className="card">
       <h2>{t("supplierMaster.title")}</h2>
       <p className="small muted">{t("supplierMaster.hint")}</p>
-      {error && <div className="error-box">{error}</div>}
-      {message && <div className="success-box">{message}</div>}
+      {error && (
+        <div className="error-box" role="alert">
+          {error}
+        </div>
+      )}
+      {message && (
+        <div className="success-box" role="status">
+          {message}
+        </div>
+      )}
 
       <h3 className="small muted">{t("supplierMaster.create")}</h3>
       <div className="form-row">

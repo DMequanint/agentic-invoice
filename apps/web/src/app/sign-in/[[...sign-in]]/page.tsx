@@ -42,7 +42,11 @@ export default function SignInPage() {
       <form className="card auth-card" onSubmit={onSubmit}>
         <h1>{t("auth.signIn.title")}</h1>
         <p className="subtitle">{t("auth.signIn.subtitle")}</p>
-        {error && <div className="error-box">{error}</div>}
+        {error && (
+          <div className="error-box" role="alert">
+            {error}
+          </div>
+        )}
         <div className="form-row">
           <label htmlFor="sign-in-email">{t("auth.signIn.email")}</label>
           <input

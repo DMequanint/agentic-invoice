@@ -6,7 +6,7 @@ import {
   type ExceptionCase,
   type UUID,
 } from "@invoice/domain";
-import { sha256, type Job } from "@invoice/infra";
+import { sha256, withSpan, type Job } from "@invoice/infra";
 import type { ServiceContext } from "./context";
 
 export interface ProcessResult {
@@ -63,6 +63,24 @@ export async function processJobById(
 }
 
 async function runJob(
+  context: ServiceContext,
+  job: Job,
+  maxAttempts: number,
+): Promise<ProcessResult> {
+  return withSpan(
+    "invoice.process_job",
+    { "job.id": job.id, "tenant.id": job.tenantId, "document.id": job.documentId },
+    async (span) => {
+      const result = await runJobInner(context, job, maxAttempts);
+      span.setAttribute("job.status", result.status);
+      span.setAttribute("job.processed", result.processed);
+      if (result.error) span.setAttribute("job.error", result.error.slice(0, 200));
+      return result;
+    },
+  );
+}
+
+async function runJobInner(
   context: ServiceContext,
   job: Job,
   maxAttempts: number,

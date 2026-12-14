@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { asUUID, type Principal } from "@invoice/domain";
 import { DEV_TENANT_ID, Database, LocalObjectStore } from "@invoice/infra";
 import {
@@ -46,6 +46,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   database.close();
 });
 
@@ -149,6 +150,73 @@ describe("guarded email intake", () => {
       }),
     ).rejects.toThrow(expect.objectContaining({ code: "FILE_TOO_LARGE" }));
     expect(context.repos.documents.list(tenantId)).toHaveLength(0);
+  });
+
+  it("requires aligned sender authentication when configured", async () => {
+    vi.stubEnv("EMAIL_REQUIRE_SENDER_AUTH", "true");
+    registerEmailSender(context, {
+      principal: admin,
+      pattern: "@muster.example",
+      correlationId: "corr-sender",
+    });
+
+    await expect(
+      processEmailIntake(context, { tenantId, payload: payload(), correlationId: "corr-noauth" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(context.repos.emailIntakes.list(tenantId)[0]?.rejectionCode).toBe(
+      "authentication_missing",
+    );
+
+    const spf = await processEmailIntake(context, {
+      tenantId,
+      payload: payload({
+        authentication: { spf: { result: "pass", domain: "muster.example" } },
+      }),
+      correlationId: "corr-spf",
+    });
+    expect(spf.intake.status).toBe("accepted");
+
+    registerEmailSender(context, {
+      principal: admin,
+      pattern: "@mail.muster.example",
+      correlationId: "corr-sender-sub",
+    });
+    const dkim = await processEmailIntake(context, {
+      tenantId,
+      payload: payload({
+        sender: "team@mail.muster.example",
+        authentication: { dkim: { result: "pass", domain: "muster.example" } },
+      }),
+      correlationId: "corr-dkim",
+    });
+    expect(dkim.intake.status).toBe("accepted");
+  });
+
+  it("rejects unaligned or failed authentication results", async () => {
+    vi.stubEnv("EMAIL_REQUIRE_SENDER_AUTH", "true");
+    registerEmailSender(context, {
+      principal: admin,
+      pattern: "@muster.example",
+      correlationId: "corr-sender",
+    });
+
+    await expect(
+      processEmailIntake(context, {
+        tenantId,
+        payload: payload({
+          authentication: { spf: { result: "pass", domain: "attacker.example" } },
+        }),
+        correlationId: "corr-unaligned",
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+    await expect(
+      processEmailIntake(context, {
+        tenantId,
+        payload: payload({ authentication: { dmarc: "fail" } }),
+        correlationId: "corr-dmarc-fail",
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("only lets admins manage the sender allowlist", () => {

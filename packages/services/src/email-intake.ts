@@ -4,6 +4,7 @@ import {
   badRequestError,
   emailIntakePayloadSchema,
   emailSenderPatternSchema,
+  evaluateSenderAuthentication,
   newUUID,
   normalizeEmailSenderPattern,
   senderDomain,
@@ -181,6 +182,16 @@ export async function processEmailIntake(
     recordRejected(context, tenantId, payload, "sender_not_verified", input.correlationId);
     throw badRequestError("error.email.senderNotVerified", {
       senderDomain: senderDomain(payload.sender),
+    });
+  }
+
+  const authentication = evaluateSenderAuthentication(payload.sender, payload.authentication, {
+    required: process.env.EMAIL_REQUIRE_SENDER_AUTH === "true",
+  });
+  if (!authentication.accepted) {
+    recordRejected(context, tenantId, payload, authentication.reason, input.correlationId);
+    throw badRequestError("error.email.senderNotAuthenticated", {
+      reason: authentication.reason,
     });
   }
 

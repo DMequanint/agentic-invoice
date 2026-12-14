@@ -43,11 +43,11 @@ export default async function PaymentDetailPage({ params }: Params) {
         <table>
           <thead>
             <tr>
-              <th>{t("paymentDetail.beneficiary")}</th>
-              <th>{t("paymentDetail.amount")}</th>
-              <th>{t("paymentDetail.remittance")}</th>
-              <th>{t("paymentDetail.due")}</th>
-              <th>{t("paymentDetail.status")}</th>
+              <th scope="col">{t("paymentDetail.beneficiary")}</th>
+              <th scope="col">{t("paymentDetail.amount")}</th>
+              <th scope="col">{t("paymentDetail.remittance")}</th>
+              <th scope="col">{t("paymentDetail.due")}</th>
+              <th scope="col">{t("paymentDetail.status")}</th>
             </tr>
           </thead>
           <tbody>

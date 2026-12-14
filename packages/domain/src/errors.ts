@@ -118,6 +118,7 @@ export const ERROR_CATALOGS = defineCatalogs({
     "error.supplierChange.invalidInput": "Ungültige Eingabe",
     "error.email.senderNotVerified":
       "Absenderdomain {senderDomain} ist für den E-Mail-Eingang nicht freigegeben",
+    "error.email.senderNotAuthenticated": "Absender-Authentifizierung fehlgeschlagen ({reason})",
     "error.subsidiary.notFound": "Gesellschaft nicht gefunden",
     "error.subsidiary.notAuthorized": "Für diese Gesellschaft fehlt die Berechtigung",
     "error.payment.notFound": "Zahlungsvorschlag nicht gefunden",
@@ -233,6 +234,7 @@ export const ERROR_CATALOGS = defineCatalogs({
     "error.supplierChange.reconcileMismatch": "The authoritative supplier record still differs",
     "error.supplierChange.invalidInput": "Invalid input",
     "error.email.senderNotVerified": "Sender domain {senderDomain} is not allowed for email intake",
+    "error.email.senderNotAuthenticated": "Sender authentication failed ({reason})",
     "error.subsidiary.notFound": "Subsidiary not found",
     "error.subsidiary.notAuthorized": "Not authorized for this subsidiary",
     "error.payment.notFound": "Payment proposal not found",
@@ -353,6 +355,7 @@ export const ERROR_CATALOGS = defineCatalogs({
     "error.supplierChange.invalidInput": "Entrée invalide",
     "error.email.senderNotVerified":
       "Le domaine expéditeur {senderDomain} n'est pas autorisé pour l'entrée e-mail",
+    "error.email.senderNotAuthenticated": "Échec de l'authentification de l'expéditeur ({reason})",
     "error.subsidiary.notFound": "Filiale introuvable",
     "error.subsidiary.notAuthorized": "Non autorisé pour cette filiale",
     "error.payment.notFound": "Proposition de paiement introuvable",

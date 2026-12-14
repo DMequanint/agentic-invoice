@@ -56,7 +56,11 @@ export function SummaryPanel({
     <section className="card">
       <h2>{t("summary.title")}</h2>
       <div className="notice">{t("summary.notice")}</div>
-      {error && <div className="error-box">{error}</div>}
+      {error && (
+        <div className="error-box" role="alert">
+          {error}
+        </div>
+      )}
       {summary?.status === "ok" && summary.output ? (
         <>
           <p>{summary.output.summary}</p>
@@ -81,7 +85,7 @@ export function SummaryPanel({
           </p>
         </>
       ) : summary?.status === "unavailable" ? (
-        <div className="error-box">
+        <div className="error-box" role="alert">
           {t("summary.unavailable", { reason: summary.reason ?? t("summary.unavailableUnknown") })}
         </div>
       ) : (

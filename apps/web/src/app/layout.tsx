@@ -21,6 +21,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang={parseLocale(locale)}>
       <body>
         <LocaleProvider locale={locale}>
+          <a className="skip-link" href="#main-content">
+            {t("nav.skipToContent")}
+          </a>
           <header className="site-header">
             <strong>Agentic Invoice</strong>
             <nav>
@@ -35,7 +38,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               <LocaleSwitcher />
             </div>
           </header>
-          <main>{children}</main>
+          <main id="main-content">{children}</main>
         </LocaleProvider>
       </body>
     </html>

@@ -38,6 +38,7 @@ export const UI_CATALOGS = defineCatalogs({
     "metadata.description":
       "Deterministische Prüfung und menschliche Freigabe von Rechnungsausnahmen",
     "nav.cases": "Ausnahmefälle",
+    "nav.skipToContent": "Zum Inhalt springen",
     "nav.upload": "Rechnung hochladen",
     "nav.operations": "Pilot-Betrieb",
     "nav.organization": "Organisation",
@@ -413,6 +414,7 @@ export const UI_CATALOGS = defineCatalogs({
     "metadata.title": "Invoice exceptions — Agentic Invoice",
     "metadata.description": "Deterministic review and human approval of invoice exceptions",
     "nav.cases": "Exception cases",
+    "nav.skipToContent": "Skip to content",
     "nav.upload": "Upload invoice",
     "nav.operations": "Pilot operations",
     "nav.organization": "Organization",
@@ -785,6 +787,7 @@ export const UI_CATALOGS = defineCatalogs({
     "metadata.description":
       "Vérification déterministe et validation humaine des exceptions de factures",
     "nav.cases": "Dossiers d'exception",
+    "nav.skipToContent": "Aller au contenu",
     "nav.upload": "Téléverser une facture",
     "nav.operations": "Exploitation pilote",
     "nav.organization": "Organisation",

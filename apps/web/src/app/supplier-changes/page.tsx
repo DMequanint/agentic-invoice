@@ -73,12 +73,12 @@ export default async function SupplierChangesPage({
         <table>
           <thead>
             <tr>
-              <th>{t("supplierChanges.case")}</th>
-              <th>{t("supplierChanges.supplier")}</th>
-              <th>{t("supplierChanges.fields")}</th>
-              <th>{t("supplierChanges.risk")}</th>
-              <th>{t("supplierChanges.status")}</th>
-              <th>{t("supplierChanges.age")}</th>
+              <th scope="col">{t("supplierChanges.case")}</th>
+              <th scope="col">{t("supplierChanges.supplier")}</th>
+              <th scope="col">{t("supplierChanges.fields")}</th>
+              <th scope="col">{t("supplierChanges.risk")}</th>
+              <th scope="col">{t("supplierChanges.status")}</th>
+              <th scope="col">{t("supplierChanges.age")}</th>
             </tr>
           </thead>
           <tbody>

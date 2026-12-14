@@ -1,4 +1,4 @@
-import { assertEnvironment, logger, metrics } from "@invoice/infra";
+import { assertEnvironment, logger, metrics, startTracing, stopTracing } from "@invoice/infra";
 import { createServiceContext, processNextJob } from "@invoice/services";
 import { startWorkerOpsServer, type WorkerOpsServer } from "./ops-server";
 
@@ -16,6 +16,7 @@ process.on("SIGTERM", stop);
 
 async function main(): Promise<void> {
   assertEnvironment();
+  await startTracing({ serviceName: "agentic-invoice-worker" });
   const context = createServiceContext();
   if (!once && Number.isInteger(opsPort) && opsPort > 0) {
     ops = startWorkerOpsServer({ port: opsPort, context, pollIntervalMs });
@@ -54,6 +55,7 @@ async function main(): Promise<void> {
 
   logger.info("worker.stopped");
   ops?.server.close();
+  await stopTracing();
 }
 
 main().catch((error: unknown) => {

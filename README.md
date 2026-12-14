@@ -258,6 +258,9 @@ Absenderprüfung angeboten:
   Betreff, Empfangszeit, Anhang-Hash) wird protokolliert, der Originalanhang quarantänisiert.
 - Es gibt keine Verarbeitung von HTML-Mailtext als Anweisung und keine Zahlung oder Buchung als
   Folge eines Eingangs.
+- Optional (`EMAIL_REQUIRE_SENDER_AUTH=true`) verlangt der Eingang vom Provider übermittelte
+  SPF/DKIM/DMARC-Ergebnisse mit Domain-Alignment zum Absender; fehlende, fehlgeschlagene oder
+  nicht ausgerichtete Ergebnisse werden abgewiesen und auditiert.
 
 ```
 POST   /api/v1/email-intake

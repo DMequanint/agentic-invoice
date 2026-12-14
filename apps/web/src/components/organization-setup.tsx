@@ -53,7 +53,11 @@ export function OrganizationSetup() {
       <h1>{t("org.title")}</h1>
       <p className="subtitle">{t("org.subtitle")}</p>
 
-      {error && <div className="error-box">{error}</div>}
+      {error && (
+        <div className="error-box" role="alert">
+          {error}
+        </div>
+      )}
 
       {organizations && organizations.length > 0 && (
         <section className="card">

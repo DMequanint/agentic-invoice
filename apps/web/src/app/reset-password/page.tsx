@@ -45,11 +45,19 @@ function ResetPasswordForm() {
     <form className="card auth-card" onSubmit={onSubmit}>
       <h1>{t("auth.reset.title")}</h1>
       <p className="subtitle">{t("auth.reset.subtitle")}</p>
-      {error && <div className="error-box">{error}</div>}
+      {error && (
+        <div className="error-box" role="alert">
+          {error}
+        </div>
+      )}
       {invalidLink ? (
-        <div className="error-box">{t("auth.reset.missingToken")}</div>
+        <div className="error-box" role="alert">
+          {t("auth.reset.missingToken")}
+        </div>
       ) : done ? (
-        <div className="success-box">{t("auth.reset.success")}</div>
+        <div className="success-box" role="status">
+          {t("auth.reset.success")}
+        </div>
       ) : (
         <>
           <div className="form-row">

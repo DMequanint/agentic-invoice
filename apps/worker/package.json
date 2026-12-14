@@ -7,7 +7,8 @@
     "start": "tsx src/index.ts",
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "retention": "tsx src/retention.ts"
+    "retention": "tsx src/retention.ts",
+    "backup": "tsx src/backup.ts"
   },
   "dependencies": {
     "@invoice/ai": "workspace:*",

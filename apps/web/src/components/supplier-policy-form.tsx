@@ -73,8 +73,16 @@ export function SupplierPolicyForm({ policy }: { policy: PolicyView }) {
     <section className="card">
       <h2>{t("supplierPolicy.title")}</h2>
       <p className="small muted">{t("supplierPolicy.version", { version: form.policyVersion })}</p>
-      {error && <div className="error-box">{error}</div>}
-      {saved && <div className="success-box">{t("supplierPolicy.saved")}</div>}
+      {error && (
+        <div className="error-box" role="alert">
+          {error}
+        </div>
+      )}
+      {saved && (
+        <div className="success-box" role="status">
+          {t("supplierPolicy.saved")}
+        </div>
+      )}
       <div className="form-row">
         <select
           value={form.approverRole}

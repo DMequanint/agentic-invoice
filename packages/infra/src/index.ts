@@ -6,3 +6,5 @@ export * from "./principal";
 export * from "./logger";
 export * from "./metrics";
 export * from "./env";
+export * from "./tracing";
+export * from "./backup";

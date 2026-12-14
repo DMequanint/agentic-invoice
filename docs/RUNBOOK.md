@@ -33,11 +33,14 @@ For multi-replica deployments, schedule the PostgreSQL/S3 path first (see
   are applied to a real Postgres engine (PGlite) by
   `packages/data/src/migrations.test.ts`, which also checks table and
   subsidiary-column parity with the runtime schema.
+- Verification: `packages/data/src/postgres.test.ts` runs the migrated
+  schema through the real Prisma client against Postgres (PGlite exposed over
+  the wire protocol), and contract-tests the first async repository
+  (`PostgresAuditRepository`).
 - Current limitation: the service layer still persists domain data to SQLite.
-  The Prisma/Postgres client is provisioned for the cloud target, but the
-  repository port is not complete, so multi-replica web/worker deployments are
-  not supported yet. Do not put production traffic on Postgres until that port
-  lands.
+  Remaining repositories must be ported to the async Prisma interface and the
+  service layer made async before multi-replica web/worker deployments are
+  supported. Do not put production traffic on Postgres until that port lands.
 
 ## Required configuration
 
@@ -149,7 +152,15 @@ JSON is the default format when `format` is omitted.
 
 Take a backup before every upgrade and on a regular schedule.
 
-- SQLite (WAL-safe, online):
+- Automated (WAL-safe snapshot via `VACUUM INTO`, object-store copy, manifest
+  with SHA-256, and retention):
+  ```bash
+  BACKUP_DIR=/backup BACKUP_RETENTION=7 pnpm backup
+  ```
+  Schedule it (cron/systemd timer or a sidecar) with `INVOICE_DB_PATH` and
+  `INVOICE_OBJECT_STORE_PATH` set. With S3 object storage, back up the bucket
+  with your provider's tooling; the manifest records `objectsIncluded: false`.
+- Manual SQLite fallback:
   ```bash
   sqlite3 "$INVOICE_DB_PATH" ".backup '/backup/agentic-invoice-$(date +%F).db'"
   ```
@@ -165,9 +176,15 @@ Take a backup before every upgrade and on a regular schedule.
 
 1. Stop `web` and `worker`.
 2. Move the current database and `-wal`/`-shm` files aside.
-3. Restore the database file and the matching object-store snapshot.
+3. Restore the database file and the matching object-store snapshot:
+   ```bash
+   pnpm backup --restore /backup/backup-<timestamp> --force
+   ```
+   The restore verifies `PRAGMA integrity_check` and keeps the previous
+   database as `*.pre-restore-<timestamp>`.
 4. Start `worker`, then `web`.
 5. Verify `GET /api/ready` returns 200 and spot-check a case's audit trail.
+6. Run a restore drill against a scratch path at least once per quarter.
 
 ## Upgrades and migrations
 
