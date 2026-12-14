@@ -1,6 +1,7 @@
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -22,6 +23,7 @@ export interface ObjectStore {
   put(input: { tenantId: UUID; data: Buffer; filename: string }): MaybePromise<StoredObject>;
   get(tenantId: UUID, objectId: UUID): MaybePromise<Buffer | null>;
   exists(tenantId: UUID, objectId: UUID): MaybePromise<boolean>;
+  delete(tenantId: UUID, objectId: UUID): MaybePromise<void>;
 }
 
 export class LocalObjectStore implements ObjectStore {
@@ -54,6 +56,11 @@ export class LocalObjectStore implements ObjectStore {
 
   exists(tenantId: UUID, objectId: UUID): boolean {
     return existsSync(this.objectPath(tenantId, objectId));
+  }
+
+  delete(tenantId: UUID, objectId: UUID): void {
+    const path = this.objectPath(tenantId, objectId);
+    if (existsSync(path)) unlinkSync(path);
   }
 }
 
@@ -149,6 +156,15 @@ export class S3ObjectStore implements ObjectStore {
       if (isNotFound(error)) return null;
       throw error;
     }
+  }
+
+  async delete(tenantId: UUID, objectId: UUID): Promise<void> {
+    await this.client.send(
+      new DeleteObjectCommand({
+        Bucket: this.bucket,
+        Key: this.objectKey(tenantId, objectId),
+      }),
+    );
   }
 
   async exists(tenantId: UUID, objectId: UUID): Promise<boolean> {

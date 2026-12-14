@@ -566,3 +566,14 @@ model SubsidiarySupplierChangePolicy {
 
   @@id([tenantId, subsidiaryId])
 }
+
+model SupplierShare {
+  id         String   @id
+  tenantId   String
+  supplierId String
+  sharedBy   String
+  sharedAt   DateTime
+
+  @@unique([tenantId, supplierId])
+  @@index([tenantId, sharedAt])
+}

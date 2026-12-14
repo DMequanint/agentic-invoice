@@ -26,9 +26,12 @@
     "backup": "pnpm --filter @invoice/worker backup",
     "test:e2e": "playwright test",
     "encrypt-fields": "pnpm --filter @invoice/worker encrypt-fields",
-    "maintenance": "pnpm --filter @invoice/worker maintenance"
+    "maintenance": "pnpm --filter @invoice/worker maintenance",
+    "rotate-fields": "pnpm --filter @invoice/worker rotate-fields",
+    "bench": "pnpm --filter @invoice/worker bench"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "^0.6.0",
     "@electric-sql/pglite-socket": "^0.3.0",
     "@eslint/js": "^9.18.0",

@@ -83,7 +83,11 @@ export function SupplierChangeCreateForm({ suppliers }: { suppliers: SupplierOpt
         </div>
       )}
       <div className="form-row">
-        <select value={supplierId} onChange={(event) => setSupplierId(event.target.value)}>
+        <select
+          aria-label={t("supplierChangeForm.supplier")}
+          value={supplierId}
+          onChange={(event) => setSupplierId(event.target.value)}
+        >
           {suppliers.map((supplier) => (
             <option key={supplier.id} value={supplier.id}>
               {supplier.name}
@@ -93,6 +97,7 @@ export function SupplierChangeCreateForm({ suppliers }: { suppliers: SupplierOpt
       </div>
       <div className="form-row">
         <textarea
+          aria-label={t("supplierChangeForm.reason")}
           rows={2}
           value={reason}
           placeholder={t("supplierChangeForm.reason")}

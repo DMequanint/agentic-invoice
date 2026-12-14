@@ -162,11 +162,14 @@ export function validateEnvironment(env: Record<string, string | undefined>): En
     error("SUPPLIER_DIRECTORY_TIMEOUT_MS", "must be a positive integer");
   }
 
-  if (
-    present(env.FIELD_ENCRYPTION_KEY) &&
-    Buffer.from(env.FIELD_ENCRYPTION_KEY, "base64").length !== 32
-  ) {
-    error("FIELD_ENCRYPTION_KEY", "must be 32 base64-encoded bytes");
+  for (const key of ["FIELD_ENCRYPTION_KEY", "FIELD_ENCRYPTION_KEYS"]) {
+    if (key === "FIELD_ENCRYPTION_KEY" && !present(env[key])) continue;
+    const entries = present(env[key]) ? (env[key] as string).split(",") : [];
+    const invalid =
+      key === "FIELD_ENCRYPTION_KEY"
+        ? Buffer.from(env[key] as string, "base64").length !== 32
+        : entries.some((entry) => Buffer.from(entry.trim(), "base64").length !== 32);
+    if (invalid) error(key, "must contain 32 base64-encoded bytes per key");
   }
 
   if (present(env.METRICS_TOKEN) && env.METRICS_TOKEN.length < 16) {
@@ -184,7 +187,12 @@ export function validateEnvironment(env: Record<string, string | undefined>): En
     }
   }
 
-  for (const key of ["RETENTION_IDEMPOTENCY_DAYS", "RETENTION_REJECTED_EMAIL_DAYS"]) {
+  for (const key of [
+    "RETENTION_IDEMPOTENCY_DAYS",
+    "RETENTION_REJECTED_EMAIL_DAYS",
+    "RETENTION_DOCUMENT_DAYS",
+    "RETENTION_AUDIT_DAYS",
+  ]) {
     const value = env[key];
     if (value === undefined || value.trim() === "") continue;
     const parsed = Number(value);
@@ -203,7 +211,7 @@ export function validateEnvironment(env: Record<string, string | undefined>): En
     if (!present(env.METRICS_TOKEN)) {
       warning("METRICS_TOKEN", "not set; the /api/metrics endpoint is disabled");
     }
-    if (!present(env.FIELD_ENCRYPTION_KEY)) {
+    if (!present(env.FIELD_ENCRYPTION_KEY) && !present(env.FIELD_ENCRYPTION_KEYS)) {
       warning("FIELD_ENCRYPTION_KEY", "not set; sensitive supplier fields are stored unencrypted");
     }
   }

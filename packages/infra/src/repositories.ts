@@ -2,6 +2,7 @@ import type { Database } from "./database";
 import { decryptField, encryptField } from "./field-encryption";
 import {
   type UUID,
+  type SupplierShare,
   type InvoiceDocument,
   type ProcessingStatus,
   type InvoiceRecord,
@@ -2221,6 +2222,42 @@ export class SubsidiaryRepository {
   }
 }
 
+export class SupplierShareRepository {
+  constructor(private readonly db: Database) {}
+
+  private map(row: Row): SupplierShare {
+    return {
+      id: string(row.id) as UUID,
+      tenantId: string(row.tenant_id) as UUID,
+      supplierId: string(row.supplier_id) as UUID,
+      sharedBy: string(row.shared_by) as UUID,
+      sharedAt: string(row.shared_at),
+    };
+  }
+
+  insert(share: SupplierShare): void {
+    this.db
+      .prepare(
+        "INSERT INTO supplier_shares (id, tenant_id, supplier_id, shared_by, shared_at) VALUES (?, ?, ?, ?, ?)",
+      )
+      .run(share.id, share.tenantId, share.supplierId, share.sharedBy, share.sharedAt);
+  }
+
+  findBySupplier(tenantId: UUID, supplierId: UUID): SupplierShare | null {
+    const row = this.db
+      .prepare("SELECT * FROM supplier_shares WHERE tenant_id = ? AND supplier_id = ?")
+      .get(tenantId, supplierId);
+    return row ? this.map(row as Row) : null;
+  }
+
+  listByTenant(tenantId: UUID): SupplierShare[] {
+    const rows = this.db
+      .prepare("SELECT * FROM supplier_shares WHERE tenant_id = ? ORDER BY shared_at")
+      .all(tenantId);
+    return many<Row>(rows).map((row) => this.map(row));
+  }
+}
+
 export class SubsidiaryMembershipRepository {
   constructor(private readonly db: Database) {}
 
@@ -2655,6 +2692,7 @@ export function createRepositories(db: Database) {
     emailIntakes: new EmailIntakeRepository(db),
     subsidiaries: new SubsidiaryRepository(db),
     subsidiaryMemberships: new SubsidiaryMembershipRepository(db),
+    supplierShares: new SupplierShareRepository(db),
     paymentProposals: new PaymentProposalRepository(db),
     paymentLines: new PaymentLineRepository(db),
     paymentApprovals: new PaymentApprovalRepository(db),

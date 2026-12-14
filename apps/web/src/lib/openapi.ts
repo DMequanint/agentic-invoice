@@ -179,6 +179,17 @@ const ENDPOINTS: Endpoint[] = [
     flags: { json: true },
   },
   {
+    method: "GET",
+    path: "/subsidiaries/report",
+    summary: "Group report per accessible subsidiary",
+  },
+  {
+    method: "POST",
+    path: "/subsidiaries/{id}/suppliers/{supplierId}/share",
+    summary: "Share a supplier group-wide",
+    flags: { idempotency: true },
+  },
+  {
     method: "POST",
     path: "/payment-proposals",
     summary: "Create a payment proposal",

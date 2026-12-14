@@ -64,6 +64,7 @@ export const AUDIT_EVENT_TYPES = {
   EMAIL_SENDER_REGISTERED: "email.sender_registered",
   SUBSIDIARY_CREATED: "subsidiary.created",
   SUBSIDIARY_MEMBERSHIP_ADDED: "subsidiary.membership_added",
+  SUPPLIER_SHARED: "supplier.shared",
   PAYMENT_PROPOSAL_CREATED: "payment.proposal_created",
   PAYMENT_APPROVAL_PROPOSED: "payment.approval_proposed",
   PAYMENT_APPROVAL_DECIDED: "payment.approval_decided",

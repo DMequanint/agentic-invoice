@@ -117,6 +117,7 @@ export function SupplierChangeActions({
             <>
               <div className="form-row">
                 <select
+                  aria-label={t("supplierActions.trustedContact")}
                   value={selectedContactId}
                   onChange={(event) => setSelectedContactId(event.target.value)}
                 >
@@ -136,7 +137,11 @@ export function SupplierChangeActions({
                 </div>
               </div>
               <div className="form-row">
-                <select value={outcome} onChange={(event) => setOutcome(event.target.value)}>
+                <select
+                  aria-label={t("supplierActions.outcome")}
+                  value={outcome}
+                  onChange={(event) => setOutcome(event.target.value)}
+                >
                   {VERIFICATION_OUTCOMES.map((value) => (
                     <option key={value} value={value}>
                       {labels.verificationOutcome[value]}
@@ -151,6 +156,7 @@ export function SupplierChangeActions({
               </div>
               <div className="form-row">
                 <textarea
+                  aria-label={t("supplierActions.notes")}
                   rows={2}
                   value={notes}
                   placeholder={t("supplierActions.notes")}
@@ -188,6 +194,7 @@ export function SupplierChangeActions({
           </div>
           <div className="form-row">
             <textarea
+              aria-label={t("supplierActions.proposalReason")}
               rows={2}
               value={proposalReason}
               placeholder={t("supplierActions.proposalReason")}
@@ -238,7 +245,11 @@ export function SupplierChangeActions({
             )}
           </div>
           <div className="form-row" style={{ marginTop: 8 }}>
-            <select value={decision} onChange={(event) => setDecision(event.target.value)}>
+            <select
+              aria-label={t("supplierActions.decision")}
+              value={decision}
+              onChange={(event) => setDecision(event.target.value)}
+            >
               <option value="approved">{t("supplierActions.approve")}</option>
               <option value="rejected">{t("supplierActions.reject")}</option>
               <option value="needs_more_evidence">{t("supplierActions.needsMoreEvidence")}</option>

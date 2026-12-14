@@ -475,7 +475,7 @@ export interface DatabaseOptions {
   synchronous?: "FULL" | "NORMAL" | "OFF";
 }
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 interface SchemaMigration {
   version: number;
@@ -539,6 +539,25 @@ const MIGRATIONS: SchemaMigration[] = [
         "subsidiary_id",
         "ALTER TABLE suppliers ADD COLUMN subsidiary_id TEXT",
       );
+    },
+  },
+  {
+    version: 2,
+    description: "supplier shares",
+    up: (handle) => {
+      handle.exec(`
+        CREATE TABLE IF NOT EXISTS supplier_shares (
+          id TEXT PRIMARY KEY,
+          tenant_id TEXT NOT NULL,
+          supplier_id TEXT NOT NULL,
+          shared_by TEXT NOT NULL,
+          shared_at TEXT NOT NULL
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_supplier_shares_supplier
+          ON supplier_shares(tenant_id, supplier_id);
+        CREATE INDEX IF NOT EXISTS idx_supplier_shares_tenant
+          ON supplier_shares(tenant_id, shared_at);
+      `);
     },
   },
 ];

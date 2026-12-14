@@ -36,7 +36,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Search
       <p className="subtitle">{t("cases.subtitle")}</p>
 
       <form className="card form-actions" method="get">
-        <select name="status" defaultValue={query.status ?? ""}>
+        <select name="status" aria-label={t("cases.status")} defaultValue={query.status ?? ""}>
           <option value="">{t("cases.allStatuses")}</option>
           {Object.entries(labels.caseStatus).map(([value, label]) => (
             <option key={value} value={value}>
@@ -47,6 +47,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Search
         <input
           type="text"
           name="supplier"
+          aria-label={t("cases.searchSupplier")}
           placeholder={t("cases.searchSupplier")}
           defaultValue={query.supplier ?? ""}
         />

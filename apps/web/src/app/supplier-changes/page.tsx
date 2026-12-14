@@ -53,7 +53,7 @@ export default async function SupplierChangesPage({
       <div className="notice">{t("supplierChanges.notice")}</div>
 
       <form className="card form-actions" method="get">
-        <select name="status" defaultValue={query.status ?? ""}>
+        <select name="status" aria-label={t("cases.status")} defaultValue={query.status ?? ""}>
           <option value="">{t("supplierChanges.allStatuses")}</option>
           {Object.entries(labels.supplierChangeStatus).map(([value, label]) => (
             <option key={value} value={value}>

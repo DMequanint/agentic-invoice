@@ -34,6 +34,14 @@ export interface SubsidiaryMembership {
   createdAt: string;
 }
 
+export interface SupplierShare {
+  id: UUID;
+  tenantId: UUID;
+  supplierId: UUID;
+  sharedBy: UUID;
+  sharedAt: string;
+}
+
 export const subsidiaryInputSchema = z
   .object({
     name: z.string().min(1).max(200),

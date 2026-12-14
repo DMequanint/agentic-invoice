@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 
 const port = 3100;
@@ -24,7 +25,7 @@ export default defineConfig({
     timeout: 300_000,
     reuseExistingServer: false,
     env: {
-      BETTER_AUTH_SECRET: "e2e-secret-0123456789abcdef0123456789abcdef",
+      BETTER_AUTH_SECRET: randomBytes(32).toString("base64"),
       BETTER_AUTH_URL: baseURL,
       INVOICE_DB_PATH: `${dataDir}/app.db`,
       INVOICE_OBJECT_STORE_PATH: `${dataDir}/objects`,

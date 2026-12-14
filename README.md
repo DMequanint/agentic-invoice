@@ -108,7 +108,8 @@ pnpm typecheck
 ```
 
 Produktionsbetrieb (Container-Image, Compose, Health-/Metrics-Endpunkte, Backup/Restore
-und Incident-Runbook): siehe `docs/RUNBOOK.md`.
+und Incident-Runbook): siehe `docs/RUNBOOK.md`. Sicherheitsmodell und Pentest-Checkliste:
+`docs/SECURITY-REVIEW.md`; Service-Level-Ziele: `docs/SLO.md`.
 
 Den ausgegebenen Wert als `BETTER_AUTH_SECRET` in `apps/web/.env.local` eintragen. Danach in der
 App registrieren und unter `/onboarding` eine Organisation anlegen oder aktivieren. Der Tenant
@@ -275,7 +276,7 @@ POST   /api/v1/email-intake-token
 - **Action-Registry** (`packages/domain/src/action-registry.ts`): einheitlicher Katalog registrierter Aktionen mit Risikostufe und Kennzeichnung, ob eine menschliche Freigabe erforderlich ist.
 - **Mandantenrichtlinie**: versionierte Supplier-Change-Policy in der Datenbank; Admin-API `GET/PUT /api/v1/supplier-change-policy`, Editor unter `/supplier-changes`.
 - **E-Mail-Eingang**: Intake-Token (`POST /api/v1/email-intake-token`), Absender-Allowlist (`/api/v1/email-senders`), abgesicherter Provider-Endpunkt `POST /api/v1/email-intake`, Monitoring unter `/betrieb`.
-- **Tochtergesellschaften**: `subsidiaries` mit Mitgliedschaften (`/api/v1/subsidiaries`), Lieferanten-Scoping und Root-Migration; Zahlungsvorschläge tragen eine `subsidiary_id`.
+- **Tochtergesellschaften**: `subsidiaries` mit Mitgliedschaften (`/api/v1/subsidiaries`), Lieferanten-Scoping und Root-Migration; Zahlungsvorschläge tragen eine `subsidiary_id`. Lieferanten können explizit gruppenweit geteilt werden (`POST /api/v1/subsidiaries/{id}/suppliers/{supplier_id}/share`, ohne Übernahme von Bankdaten), und `GET /api/v1/subsidiaries/report` liefert aggregierte Kennzahlen je zugänglicher Gesellschaft ohne sensible Werte.
 - **Zahlungsvorbereitung** (`/api/v1/payment-proposals`): Vorschlag aus Rechnungen, Vier-Augen-Freigabe mit Hash-Bindung, SEPA-Review-Artefakt ohne Bankdaten sowie Abgleich mit Kontoauszugszeilen. Es werden keine Überweisungen ausgeführt.
 
 ## API (Auszug)

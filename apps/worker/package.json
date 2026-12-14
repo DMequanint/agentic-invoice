@@ -10,7 +10,9 @@
     "retention": "tsx src/retention.ts",
     "backup": "tsx src/backup.ts",
     "encrypt-fields": "tsx src/encrypt-fields.ts",
-    "maintenance": "tsx src/maintenance.ts"
+    "maintenance": "tsx src/maintenance.ts",
+    "rotate-fields": "tsx src/rotate-fields.ts",
+    "bench": "tsx src/benchmark.ts"
   },
   "dependencies": {
     "@invoice/ai": "workspace:*",

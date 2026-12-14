@@ -4,8 +4,14 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { newUUID, asUUID } from "@invoice/domain";
 import { Database } from "./database";
-import { decryptField, encryptField, isFieldEncryptionEnabled } from "./field-encryption";
-import { encryptPlaintextSupplierFields } from "./field-migration";
+import {
+  currentKeyId,
+  decryptField,
+  encryptField,
+  isEncryptedWithCurrentKey,
+  isFieldEncryptionEnabled,
+} from "./field-encryption";
+import { encryptPlaintextSupplierFields, rotateSupplierFieldKeys } from "./field-migration";
 import { SupplierRepository, TrustedContactRepository } from "./repositories";
 
 const key = Buffer.alloc(32, 7).toString("base64");
@@ -27,7 +33,7 @@ describe("field encryption", () => {
   it("round-trips values with a key", () => {
     vi.stubEnv("FIELD_ENCRYPTION_KEY", key);
     const encrypted = encryptField("DE89370400440532013000");
-    expect(encrypted).toMatch(/^enc:v1:/);
+    expect(encrypted).toMatch(/^enc:v2:/);
     expect(encrypted).not.toContain("DE89370400440532013000");
     expect(decryptField(encrypted)).toBe("DE89370400440532013000");
   });
@@ -44,6 +50,15 @@ describe("field encryption", () => {
     expect(() => decryptField(encrypted)).toThrow();
     vi.stubEnv("FIELD_ENCRYPTION_KEY", key);
     expect(() => decryptField(`${encrypted.slice(0, -4)}AAAA`)).toThrow();
+  });
+
+  it("decrypts with a previous key after rotation", () => {
+    vi.stubEnv("FIELD_ENCRYPTION_KEY", key);
+    const encrypted = encryptField("value") as string;
+    vi.stubEnv("FIELD_ENCRYPTION_KEYS", `${otherKey},${key}`);
+    expect(decryptField(encrypted)).toBe("value");
+    vi.stubEnv("FIELD_ENCRYPTION_KEYS", otherKey);
+    expect(() => decryptField(encrypted)).toThrow(/No configured key/);
   });
 
   it("rejects an invalid key length", () => {
@@ -91,7 +106,7 @@ describe("supplier data at rest", () => {
     const raw = database
       .prepare("SELECT bank_account_iban, bank_account_bic FROM suppliers WHERE id = ?")
       .get(id) as { bank_account_iban: string; bank_account_bic: string };
-    expect(raw.bank_account_iban).toMatch(/^enc:v1:/);
+    expect(raw.bank_account_iban).toMatch(/^enc:v2:/);
     expect(raw.bank_account_iban).not.toContain("DE89370400440532013000");
     const supplier = new SupplierRepository(database).findById(tenantId, id);
     expect(supplier?.bankAccountIban).toBe("DE89370400440532013000");
@@ -115,10 +130,35 @@ describe("supplier data at rest", () => {
     const raw = database
       .prepare("SELECT value FROM supplier_trusted_contacts WHERE id = ?")
       .get(contactId) as { value: string };
-    expect(raw.value).toMatch(/^enc:v1:/);
+    expect(raw.value).toMatch(/^enc:v2:/);
     expect(new TrustedContactRepository(database).findById(tenantId, contactId)?.value).toBe(
       "+49 30 1234567",
     );
+  });
+
+  it("rotates encrypted values to the current key", () => {
+    const id = insertSupplier("DE89370400440532013000", null);
+    vi.stubEnv("FIELD_ENCRYPTION_KEYS", `${otherKey},${key}`);
+
+    expect(rotateSupplierFieldKeys(database, { dryRun: true })).toMatchObject({
+      dryRun: true,
+      suppliersUpdated: 1,
+    });
+    const untouched = database
+      .prepare("SELECT bank_account_iban FROM suppliers WHERE id = ?")
+      .get(id) as { bank_account_iban: string };
+    expect(isEncryptedWithCurrentKey(untouched.bank_account_iban)).toBe(false);
+
+    const rotated = rotateSupplierFieldKeys(database);
+    expect(rotated).toMatchObject({ suppliersUpdated: 1, keyId: currentKeyId() });
+    const raw = database
+      .prepare("SELECT bank_account_iban FROM suppliers WHERE id = ?")
+      .get(id) as { bank_account_iban: string };
+    expect(isEncryptedWithCurrentKey(raw.bank_account_iban)).toBe(true);
+    expect(new SupplierRepository(database).findById(tenantId, id)?.bankAccountIban).toBe(
+      "DE89370400440532013000",
+    );
+    expect(rotateSupplierFieldKeys(database)).toMatchObject({ suppliersUpdated: 0 });
   });
 
   it("backfills legacy plaintext values once", () => {

@@ -3,10 +3,12 @@ import {
   asUUID,
   forbiddenError,
   newUUID,
+  notFoundError,
   subsidiaryInputSchema,
   subsidiaryMembershipInputSchema,
   type Principal,
   type Subsidiary,
+  type SupplierShare,
   type SubsidiaryMembership,
   type UUID,
 } from "@invoice/domain";
@@ -171,4 +173,103 @@ export function listSubsidiaryMemberships(
 ): SubsidiaryMembership[] {
   const subsidiary = resolveSubsidiary(context, principal, subsidiaryId);
   return context.repos.subsidiaryMemberships.findBySubsidiary(principal.tenantId, subsidiary.id);
+}
+
+export function shareSupplierWithGroup(
+  context: ServiceContext,
+  input: {
+    principal: Principal;
+    subsidiaryId: UUID;
+    supplierId: UUID;
+    correlationId: string;
+    idempotencyKey: string;
+  },
+): SupplierShare {
+  requireRole(input.principal, "admin");
+  const tenantId = input.principal.tenantId;
+  return runIdempotent(context, tenantId, "subsidiary.supplier.share", input.idempotencyKey, () => {
+    const subsidiary = resolveSubsidiary(context, input.principal, input.subsidiaryId);
+    const supplier = context.repos.suppliers.findById(tenantId, input.supplierId);
+    if (!supplier) {
+      throw notFoundError("error.supplier.notFound", {}, { supplierId: input.supplierId });
+    }
+    if (supplier.subsidiaryId !== subsidiary.id) {
+      throw forbiddenError("error.subsidiary.notAuthorized", {}, { subsidiaryId: subsidiary.id });
+    }
+    const existing = context.repos.supplierShares.findBySupplier(tenantId, input.supplierId);
+    if (existing) return existing;
+    const share: SupplierShare = {
+      id: newUUID(),
+      tenantId,
+      supplierId: input.supplierId,
+      sharedBy: input.principal.userId,
+      sharedAt: new Date().toISOString(),
+    };
+    context.db.transaction(() => {
+      context.repos.supplierShares.insert(share);
+      context.repos.audit.insert({
+        tenantId,
+        actorType: "user",
+        actorId: input.principal.userId,
+        eventType: AUDIT_EVENT_TYPES.SUPPLIER_SHARED,
+        correlationId: input.correlationId,
+        payload: { supplierId: share.supplierId, subsidiaryId: subsidiary.id },
+      });
+    });
+    return share;
+  });
+}
+
+export interface SubsidiaryReportRow {
+  subsidiaryId: UUID;
+  name: string;
+  documents: number;
+  suppliers: number;
+  sharedSuppliers: number;
+  cases: Record<string, number>;
+  paymentProposals: number;
+}
+
+export function subsidiaryGroupReport(
+  context: ServiceContext,
+  principal: Principal,
+): { generatedAt: string; rows: SubsidiaryReportRow[] } {
+  const count = (sql: string, ...params: string[]): number =>
+    Number((context.db.prepare(sql).get(...params) as { count: number }).count);
+
+  const rows = listSubsidiaries(context, principal).map((subsidiary) => {
+    const caseRows = context.db
+      .prepare(
+        "SELECT status, COUNT(*) AS count FROM cases WHERE tenant_id = ? AND subsidiary_id = ? GROUP BY status",
+      )
+      .all(subsidiary.tenantId, subsidiary.id) as Array<{ status: string; count: number }>;
+    return {
+      subsidiaryId: subsidiary.id,
+      name: subsidiary.name,
+      documents: count(
+        "SELECT COUNT(*) AS count FROM documents WHERE tenant_id = ? AND subsidiary_id = ?",
+        subsidiary.tenantId,
+        subsidiary.id,
+      ),
+      suppliers: count(
+        "SELECT COUNT(*) AS count FROM suppliers WHERE tenant_id = ? AND subsidiary_id = ?",
+        subsidiary.tenantId,
+        subsidiary.id,
+      ),
+      sharedSuppliers: count(
+        `SELECT COUNT(*) AS count FROM supplier_shares s
+         JOIN suppliers sup ON sup.id = s.supplier_id
+         WHERE s.tenant_id = ? AND sup.subsidiary_id = ?`,
+        subsidiary.tenantId,
+        subsidiary.id,
+      ),
+      cases: Object.fromEntries(caseRows.map((row) => [row.status, Number(row.count)])),
+      paymentProposals: count(
+        "SELECT COUNT(*) AS count FROM payment_proposals WHERE tenant_id = ? AND subsidiary_id = ?",
+        subsidiary.tenantId,
+        subsidiary.id,
+      ),
+    };
+  });
+  return { generatedAt: new Date().toISOString(), rows };
 }

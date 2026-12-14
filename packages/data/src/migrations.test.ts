@@ -22,6 +22,7 @@ const EXPECTED_TABLES = [
   "PaymentReconciliation",
   "SubsidiarySupplierChangePolicy",
   "Subsidiary",
+  "SupplierShare",
   "User",
   "Session",
   "Organization",

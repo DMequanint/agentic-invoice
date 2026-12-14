@@ -149,7 +149,12 @@ export function CaseActions({
         {t("actions.comment")}
       </h3>
       <div className="form-row">
-        <textarea rows={3} value={comment} onChange={(event) => setComment(event.target.value)} />
+        <textarea
+          aria-label={t("actions.comment")}
+          rows={3}
+          value={comment}
+          onChange={(event) => setComment(event.target.value)}
+        />
       </div>
       <button
         type="button"
@@ -164,7 +169,11 @@ export function CaseActions({
         {t("actions.resolution")}
       </h3>
       <div className="form-row">
-        <select value={resolutionCode} onChange={(event) => setResolutionCode(event.target.value)}>
+        <select
+          aria-label={t("actions.resolution")}
+          value={resolutionCode}
+          onChange={(event) => setResolutionCode(event.target.value)}
+        >
           <option value="accepted_with_reason">
             {t("actions.resolution.accepted_with_reason")}
           </option>
@@ -176,6 +185,7 @@ export function CaseActions({
       </div>
       <div className="form-row">
         <textarea
+          aria-label={t("common.reason")}
           rows={2}
           value={reason}
           placeholder={t("actions.reasonPlaceholder")}
@@ -212,7 +222,11 @@ export function CaseActions({
         {t("actions.proposalWithApproval")}
       </h3>
       <div className="form-row">
-        <select value={proposalKind} onChange={(event) => setProposalKind(event.target.value)}>
+        <select
+          aria-label={t("actions.proposalWithApproval")}
+          value={proposalKind}
+          onChange={(event) => setProposalKind(event.target.value)}
+        >
           {Object.entries(ACTION_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
               {t(label)}
@@ -223,6 +237,7 @@ export function CaseActions({
       {proposalKind === "clarification_outbox_record" && (
         <div className="form-row">
           <select
+            aria-label={t("actions.selectApprovedDraft")}
             value={selectedDraftId}
             onChange={(event) => setSelectedDraftId(event.target.value)}
             disabled={approvedDrafts.length === 0}
